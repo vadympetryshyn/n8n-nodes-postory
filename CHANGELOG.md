@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-06 — Save Video Frame
+
+- Media → Save Video Frame: the still of a video at a moment into the media library as an image — a start frame for
+  the next AI video (`POST /api/v1/videos/frame`, free).
+
+## 2026-12-06 — Upscale Video
+
+- AI → Upscale Video: recreate a media library video below 1080p in 1080p with Flux Upscale, ByteDance Standard or
+  ByteDance Pro, priced before it starts and capped by Max Credits (`POST /api/v1/videos/upscale/quote`, then
+  `POST /api/v1/videos/upscale`).
+
 ## 2026-12-06 — Accounts from an expression or an AI Agent
 
 - Accounts on Post → Create and AI → Generate Post also take a comma-separated string or a JSON array (what an

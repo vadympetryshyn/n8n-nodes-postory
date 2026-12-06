@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-postory",
-  "version": "1.0.9",
+  "version": "1.0.12",
   "description": "n8n nodes for Postory: create, schedule and publish social posts across networks, upload media, generate posts, images and videos with Postory AI, and trigger on published posts and replies.",
   "license": "MIT",
   "homepage": "https://postory.io/integrations/n8n",

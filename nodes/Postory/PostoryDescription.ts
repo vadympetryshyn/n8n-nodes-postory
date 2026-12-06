@@ -59,6 +59,7 @@ export const operationProperties: INodeProperties[] = [
 		displayOptions: { show: { resource: ['media'] } },
 		options: [
 			{ name: 'Attach From URL', value: 'attachFromUrl', description: 'Attach an image, video or audio file from a public URL to a post', action: 'Attach media from a URL' },
+			{ name: 'Save Video Frame', value: 'saveVideoFrame', description: 'Save the still of a video at a moment to the media library as an image', action: 'Save a video frame' },
 			{ name: 'Upload', value: 'upload', description: 'Upload a file from the input to a post', action: 'Upload media to a post' },
 		],
 		default: 'upload',
@@ -90,6 +91,7 @@ export const operationProperties: INodeProperties[] = [
 			{ name: 'Generate Post', value: 'generatePost', description: 'Have Postory AI write posts, saved as drafts (paid)', action: 'Generate a post' },
 			{ name: 'Generate Video', value: 'generateVideo', description: 'Make an AI video (paid, priced before it starts)', action: 'Generate a video' },
 			{ name: 'Get Generation', value: 'getGeneration', description: 'Get the result of a post, image or video generation', action: 'Get a generation' },
+			{ name: 'Upscale Video', value: 'upscaleVideo', description: 'Recreate a video below 1080p in 1080p (paid, priced before it starts)', action: 'Upscale a video' },
 		],
 		default: 'generatePost',
 	},
@@ -397,6 +399,36 @@ const mediaFields: INodeProperties[] = [
 			{ displayName: 'Part', name: 'part', type: 'number', typeOptions: { minValue: 1 }, default: 1, description: 'Which post of a thread gets it' },
 		],
 	},
+	{
+		displayName: 'Video ID',
+		name: 'frameVideoId',
+		type: 'string',
+		required: true,
+		default: '',
+		displayOptions: show('media', ['saveVideoFrame']),
+		description: 'A media library asset ID or a draft media ID of a video',
+	},
+	{
+		displayName: 'At Seconds',
+		name: 'atSeconds',
+		type: 'number',
+		typeOptions: { minValue: 0, numberPrecision: 3 },
+		required: true,
+		default: 0,
+		displayOptions: show('media', ['saveVideoFrame']),
+		description: 'The moment, in seconds from the video’s start',
+	},
+	{
+		displayName: 'Options',
+		name: 'frameOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: show('media', ['saveVideoFrame']),
+		options: [
+			{ displayName: 'Folder', name: 'folder', type: 'string', default: '', description: 'A media library folder (ID or name) for the frame; empty: the video’s own folder' },
+		],
+	},
 ];
 
 // ----------------------------------------------------------------- delivery
@@ -543,6 +575,40 @@ const aiFields: INodeProperties[] = [
 		description: 'A media library folder (ID or name) for the new video',
 	},
 	...waitFields(['editVideo'], 120),
+	{
+		displayName: 'Video ID',
+		name: 'upscaleVideoId',
+		type: 'string',
+		required: true,
+		default: '',
+		displayOptions: show('ai', ['upscaleVideo']),
+		description: 'A media library asset ID of a video below 1080p',
+	},
+	{
+		displayName: 'Upscaler',
+		name: 'upscaler',
+		type: 'options',
+		options: [
+			{ name: 'ByteDance Standard', value: 'bytedance_standard', description: 'A modest quality boost, super cheap (up to 30 s)' },
+			{ name: 'ByteDance Pro', value: 'bytedance_pro', description: 'The highest quality, but the slowest (up to 15 s)' },
+			{ name: 'Flux Upscale', value: 'flux', description: 'Fast, very detailed quality (videos up to 20 s)' },
+		],
+		default: 'bytedance_standard',
+		displayOptions: show('ai', ['upscaleVideo']),
+	},
+	{
+		displayName: 'Options',
+		name: 'upscaleOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: show('ai', ['upscaleVideo']),
+		options: [
+			{ displayName: 'Folder', name: 'folder', type: 'string', default: '', description: 'A media library folder (ID or name) for the new video' },
+			{ displayName: 'Max Credits', name: 'max_credits', type: 'number', default: 0, description: 'Do not start when the price is higher (0: no cap)' },
+		],
+	},
+	...waitFields(['upscaleVideo'], 900),
 	{
 		displayName: 'Kind',
 		name: 'kind',

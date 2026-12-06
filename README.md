@@ -33,7 +33,7 @@ node update.
 | --- | --- |
 | Account | Get Many (your connected accounts), Get Networks, Get Connect Link |
 | Post | Create (draft, schedule, next free slot or publish now), Get, Get Many, Update, Schedule, Publish Now, Archive |
-| Media | Upload (a file from a previous node), Attach From URL |
+| Media | Upload (a file from a previous node), Attach From URL, Save Video Frame (a still of a video into the media library) |
 | Delivery | Get Many, Get Status, Cancel, Reschedule |
 | AI | Generate Post, Generate Image, Generate Video, Get Generation, Format Text |
 | Analytics | Get Post Stats, Get Performance |

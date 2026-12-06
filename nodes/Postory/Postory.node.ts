@@ -173,6 +173,15 @@ async function run(
 
 	// --------------------------------------------------------------- media
 	if (resource === 'media') {
+		if (operation === 'saveVideoFrame') {
+			const options = this.getNodeParameter('frameOptions', i, {}) as IDataObject;
+			const body: IDataObject = {
+				video_id: (this.getNodeParameter('frameVideoId', i) as string).trim(),
+				at_seconds: this.getNodeParameter('atSeconds', i) as number,
+			};
+			if (String(options.folder ?? '').trim()) body.folder = String(options.folder).trim();
+			return postoryApiRequest.call(this, 'POST', '/videos/frame', body);
+		}
 		const postId = required.call(this, 'postId', i);
 		const options = this.getNodeParameter('options', i, {}) as IDataObject;
 		if (operation === 'upload') {
@@ -259,6 +268,24 @@ async function run(
 			const folder = (this.getNodeParameter('folder', i, '') as string).trim();
 			if (folder) body.folder = folder;
 			const first = await postoryApiRequest.call(this, 'POST', '/videos/edit', body, undefined, key);
+			return maybeWait.call(this, i, '/videos', first);
+		}
+		if (operation === 'upscaleVideo') {
+			const options = this.getNodeParameter('upscaleOptions', i, {}) as IDataObject;
+			const body: IDataObject = {
+				video_id: (this.getNodeParameter('upscaleVideoId', i) as string).trim(),
+				upscaler: this.getNodeParameter('upscaler', i) as string,
+			};
+			if (String(options.folder ?? '').trim()) body.folder = String(options.folder).trim();
+			const quote = await postoryApiRequest.call(this, 'POST', '/videos/upscale/quote', body);
+			const price = Number(quote.price_credits ?? 0);
+			const maxCredits = Number(options.max_credits ?? 0);
+			if (maxCredits > 0 && price > maxCredits) {
+				throw new NodeOperationError(this.getNode(), `The price is ${price} credits, above Max Credits (${maxCredits})`, {
+					itemIndex: i,
+				});
+			}
+			const first = await postoryApiRequest.call(this, 'POST', '/videos/upscale', { confirmation_token: quote.confirmation_token }, undefined, key);
 			return maybeWait.call(this, i, '/videos', first);
 		}
 		if (operation === 'getGeneration') {
