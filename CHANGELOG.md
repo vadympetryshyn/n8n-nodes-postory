@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-06 — Accounts from an expression or an AI Agent
+
+- Accounts on Post → Create and AI → Generate Post also take a comma-separated string or a JSON array (what an
+  expression or an AI Agent's `$fromAI` gives), not only the picker's list.
+- A validation error names the field it is about (`connection_ids: Input should be a valid list`).
+
+## 2026-12-06 — Draw Image
+
+- AI → Generate Post gets a Draw Image option: one AI image per post, priced with the post and counted in Max
+  Credits (`image` of `POST /api/v1/generations`).
+
+## 2026-12-06 — Chat presets removed
+
+- AI → Generate Post loses its Preset option: Postory no longer has chat presets (`POST /api/v1/generations`
+  takes no `preset`).
+
+## 2026-12-06 — Edit Video
+
+- AI → Edit Video: join, trim, cut or replace part of media library videos into one new video, free and never
+  re-encoded (`POST /api/v1/videos/edit`).
+
 ## 2026-12-06 — trusted publishing
 
 - Releases are published from GitHub Actions through npm trusted publishing (OIDC), with provenance; no npm token.

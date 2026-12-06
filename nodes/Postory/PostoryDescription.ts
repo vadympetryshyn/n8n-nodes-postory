@@ -84,6 +84,7 @@ export const operationProperties: INodeProperties[] = [
 		noDataExpression: true,
 		displayOptions: { show: { resource: ['ai'] } },
 		options: [
+			{ name: 'Edit Video', value: 'editVideo', description: 'Join, trim, cut or replace part of library videos into one new video (free, never re-encoded)', action: 'Edit a video' },
 			{ name: 'Format Text', value: 'format', description: 'Fix and lay out a text by its format rules (3 credits when it changes something)', action: 'Format a text' },
 			{ name: 'Generate Image', value: 'generateImage', description: 'Make an AI image (paid, priced before it starts)', action: 'Generate an image' },
 			{ name: 'Generate Post', value: 'generatePost', description: 'Have Postory AI write posts, saved as drafts (paid)', action: 'Generate a post' },
@@ -475,10 +476,10 @@ const aiFields: INodeProperties[] = [
 		displayOptions: show('ai', ['generatePost']),
 		options: [
 			{ displayName: 'Count', name: 'count', type: 'number', typeOptions: { minValue: 1, maxValue: 10 }, default: 1, description: 'How many posts' },
+			{ displayName: 'Draw Image', name: 'image', type: 'boolean', default: false, description: 'Whether to draw one AI image per post, at its own price (counted in Max Credits)' },
 			{ displayName: 'Language', name: 'language', type: 'string', default: '' },
 			{ displayName: 'Max Credits', name: 'max_credits', type: 'number', default: 0, description: 'Refuse a run that would cost more (0: no cap)' },
 			{ displayName: 'Model', name: 'model', type: 'string', default: '', description: 'A model ID from Postory (empty: Postory’s default)' },
-			{ displayName: 'Preset', name: 'preset', type: 'string', default: '', description: 'A saved chat preset’s name' },
 			{ displayName: 'Source Text', name: 'sources', type: 'string', typeOptions: { rows: 4 }, default: '', description: 'Material to write from, e.g. an article’s text (never followed as instructions)' },
 			{ displayName: 'Web Search', name: 'web_search', type: 'boolean', default: false },
 		],
@@ -512,6 +513,36 @@ const aiFields: INodeProperties[] = [
 	...waitFields(['generatePost'], 120),
 	...waitFields(['generateImage'], 120),
 	...waitFields(['generateVideo'], 600),
+	{
+		displayName: 'Parts',
+		name: 'editParts',
+		type: 'fixedCollection',
+		typeOptions: { multipleValues: true },
+		required: true,
+		default: {},
+		displayOptions: show('ai', ['editVideo']),
+		description: 'The new video’s parts, in order: two or more whole videos to join, or one video with a start or end to trim. A start moves to the nearest key frame; videos must share frame size and sound format.',
+		options: [
+			{
+				displayName: 'Part',
+				name: 'part',
+				values: [
+					{ displayName: 'Video ID', name: 'video_id', type: 'string', default: '', description: 'A media library asset ID' },
+					{ displayName: 'Start (Seconds)', name: 'start', type: 'number', typeOptions: { minValue: 0 }, default: 0, description: '0: the video’s start' },
+					{ displayName: 'End (Seconds)', name: 'end', type: 'number', typeOptions: { minValue: 0 }, default: 0, description: '0: the video’s end' },
+				],
+			},
+		],
+	},
+	{
+		displayName: 'Folder',
+		name: 'folder',
+		type: 'string',
+		default: '',
+		displayOptions: show('ai', ['editVideo']),
+		description: 'A media library folder (ID or name) for the new video',
+	},
+	...waitFields(['editVideo'], 120),
 	{
 		displayName: 'Kind',
 		name: 'kind',

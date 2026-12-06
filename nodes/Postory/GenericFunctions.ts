@@ -62,7 +62,13 @@ function apiError(this: Context, error: unknown): NodeApiError {
 		description = `${description}. Postory's rate limit was reached; try again later`;
 	}
 	const issues = Array.isArray(problem.issues) ? (problem.issues as IDataObject[]) : [];
-	const reasons = issues.map((issue) => String(issue.message ?? issue.code ?? '')).filter((m) => m);
+	const reasons = issues
+		.map((issue) => {
+			const text = String(issue.message ?? issue.code ?? '');
+			const field = Array.isArray(issue.loc) ? (issue.loc as unknown[]).filter((l) => l !== 'body').join('.') : String(issue.field ?? '');
+			return text && field ? `${field}: ${text}` : text;
+		})
+		.filter((m) => m);
 	if (reasons.length) description = `${description}. ${reasons.join('; ')}`;
 	if (problem.hint) description = `${description}. ${String(problem.hint)}`;
 	return new NodeApiError(this.getNode(), problem as JsonObject, {

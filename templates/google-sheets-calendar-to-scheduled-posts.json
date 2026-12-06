@@ -1,0 +1,223 @@
+{
+  "name": "Schedule social posts from a Google Sheets content calendar with Postory",
+  "nodes": [
+    {
+      "parameters": {
+        "width": 460,
+        "height": 520,
+        "content": "## Your content calendar in Google Sheets, scheduled by Postory\n\nEvery hour this reads the rows marked **ready**, schedules each one in Postory at its **publish_at** time (with its image or video from **media_url**), and writes **scheduled** and the Postory **post_id** back into the row.\n\n### Sheet columns\n`text` · `publish_at` (e.g. 2026-12-20 09:30, in the workflow's timezone: Workflow settings → Timezone) · `media_url` (optional) · `status` · `post_id`\n\n### Setup\n1. Create a Postory API key: postory.io → Settings → API keys.\n2. Add it as a **Postory API** credential on every Postory node.\n3. Connect Google Sheets and pick your sheet in **Ready rows** and **Mark scheduled**.\n4. Pick your accounts in **Schedule post** (left empty, Postory uses your default account)."
+      },
+      "id": "3cd9a733-3287-4497-a328-59de9a7e9140",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "61df640e-7de6-41c7-80b9-b4274868c7ec",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "ready"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3d65a8c1-3956-4da5-8877-5f3fb0ae079f",
+      "name": "Ready rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "mode": "schedule",
+        "text": "={{ $json.text }}",
+        "scheduledAt": "={{ DateTime.fromSQL($json.publish_at).toISO() }}",
+        "additionalFields": {
+          "mediaUrls": "={{ $json.media_url }}"
+        }
+      },
+      "id": "0d35eced-e7b1-4886-b520-28bc39a9cbef",
+      "name": "Schedule post",
+      "type": "n8n-nodes-postory.postory",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Ready rows').item.json.row_number }}",
+            "status": "scheduled",
+            "post_id": "={{ $json.post_id }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "text",
+              "displayName": "text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "publish_at",
+              "displayName": "publish_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "media_url",
+              "displayName": "media_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "post_id",
+              "displayName": "post_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fa9cfedb-7175-450b-925e-bc2ead12266e",
+      "name": "Mark scheduled",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        660,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Ready rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ready rows": {
+      "main": [
+        [
+          {
+            "node": "Schedule post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule post": {
+      "main": [
+        [
+          {
+            "node": "Mark scheduled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "pinData": {}
+}

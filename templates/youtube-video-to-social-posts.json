@@ -1,0 +1,132 @@
+{
+  "name": "Share every new YouTube video on your social accounts with Postory AI",
+  "nodes": [
+    {
+      "parameters": {
+        "width": 460,
+        "height": 480,
+        "content": "## Every new YouTube video, shared on your social accounts\n\nWhen your channel publishes a video, **Postory AI** writes a post for each of your connected social accounts that makes people want to watch it, and puts each one in that account's **next free posting slot**.\n\n### Setup\n1. Create a Postory API key: postory.io → Settings → API keys.\n2. Add it as a **Postory API** credential on every Postory node.\n3. In **New video**, replace `YOUR_CHANNEL_ID` in the feed URL with your channel ID (youtube.com → your channel → About → Share channel → Copy channel ID).\n4. Pick your accounts in **Write posts** (left empty, Postory uses your default account).\n\nCosts: post writing is charged in Postory credits."
+      },
+      "id": "89199ad7-23c3-4822-a441-f4255d711b06",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        -280
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "feedUrl": "https://www.youtube.com/feeds/videos.xml?channel_id=YOUR_CHANNEL_ID"
+      },
+      "id": "6e46884e-17fe-41d0-a84c-d5676d8e7e82",
+      "name": "New video",
+      "type": "n8n-nodes-base.rssFeedReadTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "ai",
+        "operation": "generatePost",
+        "request": "={{ 'Write a post that shares my new YouTube video and makes people want to watch it: ' + $json.title + ' ' + $json.link }}",
+        "postOptions": {
+          "sources": "={{ $json.title + '\\n' + ($json.contentSnippet || $json.content || '') }}"
+        },
+        "wait": true,
+        "timeout": 180
+      },
+      "id": "78dc0cb0-4dc3-44fb-b90f-b21f73bdb273",
+      "name": "Write posts",
+      "type": "n8n-nodes-postory.postory",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "drafts",
+        "options": {}
+      },
+      "id": "1e29888f-e31b-43b8-b97e-51d3a757d74e",
+      "name": "One item per post",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "schedule",
+        "postId": "={{ $json.id }}",
+        "when": "next_slot"
+      },
+      "id": "50c110c9-9fb4-4a33-9f9e-b49e85e6992e",
+      "name": "Queue each post",
+      "type": "n8n-nodes-postory.postory",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "New video": {
+      "main": [
+        [
+          {
+            "node": "Write posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write posts": {
+      "main": [
+        [
+          {
+            "node": "One item per post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per post": {
+      "main": [
+        [
+          {
+            "node": "Queue each post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "pinData": {}
+}

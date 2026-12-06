@@ -65,7 +65,16 @@ Postory Trigger uses one of your 10 webhooks.
   with mode *Schedule* and media URLs → Google Sheets (mark as scheduled).
 - **Failure alerts:** Postory Trigger (*Post Failed*) → Slack or Telegram message with the error and the post link.
 
-Ready-made templates: [postory.io/integrations/n8n](https://postory.io/integrations/n8n).
+Ready-made templates in [`templates/`](templates/) (import the JSON into n8n, then pick your Postory credential and accounts), also on
+[postory.io/integrations/n8n](https://postory.io/integrations/n8n):
+
+- RSS or blog → social posts written by Postory AI, queued into your next free slots
+- Google Sheets content calendar → scheduled posts, row marked as scheduled
+- Daily AI post with an image → approve in Telegram → published
+- New YouTube video → a social post for each of your accounts
+- Published or failed posts → a Google Sheets log and a Slack alert
+- New reply → AI answer draft → approve in Telegram → answered
+- AI Agent chat that plans and schedules a week of posts
 
 ## Notes
 

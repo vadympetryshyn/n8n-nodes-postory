@@ -1,0 +1,199 @@
+{
+  "name": "Plan and schedule a week of social posts by chatting with an AI agent that uses Postory",
+  "nodes": [
+    {
+      "parameters": {
+        "width": 460,
+        "height": 480,
+        "content": "## Chat with an agent that plans your week of posts\n\nTell the agent what your week is about. It looks at your connected accounts and how recent posts did, proposes the posts, and when you agree it schedules them in **Postory** at the times you settle on.\n\n### Setup\n1. Create a Postory API key: postory.io → Settings → API keys.\n2. Add it as a **Postory API** credential on every Postory node.\n3. Add an OpenAI credential (or swap in any chat model).\n4. Open the chat and say e.g. *Plan 5 posts for next week about our launch, one per weekday at 9:00.*\n\nEvery post lands on your Postory calendar, where you can still edit it."
+      },
+      "id": "a9a9101a-fed2-4211-a331-9f9e1945a851",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "6a619105-07c7-47dd-a614-820c209c91b3",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "fd1c0736-4755-46ee-87b2-8f9ad558651c"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=Now is {{ $now.toISO() }}. You plan social media posts with Postory. First call Get accounts to see which accounts exist. Use Get performance to see what worked. Propose the posts (text, account, time) and schedule them only after the user agrees, one Schedule post call per post, times in ISO 8601 with the user's timezone."
+        }
+      },
+      "id": "6e53188c-7918-4647-a919-a5a01c8c48cc",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list"
+        },
+        "options": {}
+      },
+      "id": "e8091158-93ea-4b5a-8830-4d641224824c",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        240
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "4c0f5f51-6ed7-472d-89fe-b36fef5ec859",
+      "name": "Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        220,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "account",
+        "operation": "getAll"
+      },
+      "id": "421c9421-8b65-45d9-a09d-42a909f67cc0",
+      "name": "Get accounts",
+      "type": "n8n-nodes-postory.postoryTool",
+      "typeVersion": 1,
+      "position": [
+        360,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "analytics",
+        "operation": "getPerformance"
+      },
+      "id": "2e4f09f8-b97b-4aa7-8043-fa244ecee0b0",
+      "name": "Get performance",
+      "type": "n8n-nodes-postory.postoryTool",
+      "typeVersion": 1,
+      "position": [
+        500,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "create",
+        "mode": "schedule",
+        "connectionIds": "={{ $fromAI('connection_ids', 'IDs of the accounts to post to, from Get accounts', 'json') }}",
+        "text": "={{ $fromAI('text', 'The post text', 'string') }}",
+        "scheduledAt": "={{ $fromAI('scheduled_at', 'When to publish, ISO 8601 with timezone', 'string') }}"
+      },
+      "id": "4cbe5877-faee-4175-891f-267b902087d3",
+      "name": "Schedule post",
+      "type": "n8n-nodes-postory.postoryTool",
+      "typeVersion": 1,
+      "position": [
+        640,
+        240
+      ]
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get accounts": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get performance": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule post": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "pinData": {}
+}

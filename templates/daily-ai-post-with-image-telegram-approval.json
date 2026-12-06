@@ -1,0 +1,232 @@
+{
+  "name": "Write a daily post with an AI image in Postory and approve it in Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "width": 460,
+        "height": 500,
+        "content": "## A daily post with an AI image, approved from Telegram\n\nEvery morning **Postory AI** writes a post on your topic and draws an image for it. You get it in Telegram with **Approve** / **Decline**: approved, it goes to the account's next free posting slot; declined, it is archived.\n\n### Setup\n1. Create a Postory API key: postory.io → Settings → API keys.\n2. Add it as a **Postory API** credential on every Postory node.\n3. Add a Telegram bot credential and your chat ID in **Ask me in Telegram**.\n4. Write your topic in **Write post with image** and pick your accounts (left empty, Postory uses your default account).\n\nCosts: the post and its image are charged in Postory credits; **Max Credits** caps a run."
+      },
+      "id": "4f96745c-3727-4219-82f2-9534fd49be5d",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "0a03b82e-ec03-4622-9f74-695e58815607",
+      "name": "Every morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "ai",
+        "operation": "generatePost",
+        "request": "Write today's post for my audience about: practical tips on <your topic>. One idea, short and useful.",
+        "postOptions": {
+          "image": true,
+          "max_credits": 60
+        },
+        "wait": true,
+        "timeout": 300
+      },
+      "id": "3d4ca342-1989-472a-8eb5-f807bad4510a",
+      "name": "Write post with image",
+      "type": "n8n-nodes-postory.postory",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "drafts",
+        "options": {}
+      },
+      "id": "cf78c160-15ec-42ed-867d-64b871bfb7a2",
+      "name": "One item per post",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "",
+        "message": "={{ 'New post for today:\\n\\n' + ($json.accounts?.[0]?.parts ?? []).map(p => p.text).join('\\n\\n') + '\\n\\nSee it with its image: ' + $json.url }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "id": "8e1f8343-1a47-462e-97a4-4890816a077d",
+      "name": "Ask me in Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        0
+      ],
+      "webhookId": "bda31b4c-a47d-42ff-bc8f-50d494734640"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ce6ac2c1-8d45-4ff7-9184-fb09b1dca44b",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0b342234-6860-4396-a63e-a909ce3581d0",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "schedule",
+        "postId": "={{ $('One item per post').item.json.id }}",
+        "when": "next_slot"
+      },
+      "id": "3577d1b2-c4d6-44bf-aa6e-fb58e2e29002",
+      "name": "Queue it",
+      "type": "n8n-nodes-postory.postory",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "post",
+        "operation": "archive",
+        "postId": "={{ $('One item per post').item.json.id }}"
+      },
+      "id": "54fba776-aedf-4c6d-a7d7-e0a9a25abf14",
+      "name": "Archive it",
+      "type": "n8n-nodes-postory.postory",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "Every morning": {
+      "main": [
+        [
+          {
+            "node": "Write post with image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write post with image": {
+      "main": [
+        [
+          {
+            "node": "One item per post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per post": {
+      "main": [
+        [
+          {
+            "node": "Ask me in Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask me in Telegram": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Queue it",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Archive it",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "pinData": {}
+}

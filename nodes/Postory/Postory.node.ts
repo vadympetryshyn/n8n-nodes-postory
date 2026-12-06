@@ -28,6 +28,21 @@ function list(value: unknown): string[] {
 		.filter((v) => v.length > 0);
 }
 
+/** Account ids from the picker (an array) or from an expression or an AI tool's `$fromAI` (a string, comma-separated or a JSON array). */
+function ids(value: unknown): string[] {
+	if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter((v) => v.length > 0);
+	const text = String(value ?? '').trim();
+	if (text.startsWith('[')) {
+		try {
+			const parsed: unknown = JSON.parse(text);
+			if (Array.isArray(parsed)) return parsed.map((v) => String(v).trim()).filter((v) => v.length > 0);
+		} catch {
+			// not JSON: read it as a comma-separated list
+		}
+	}
+	return list(text);
+}
+
 /** A required ID field, trimmed; an empty one (an expression that found nothing) is the user's to fix. */
 function required(this: IExecuteFunctions, name: string, i: number): string {
 	const value = String(this.getNodeParameter(name, i, '') ?? '').trim();
@@ -192,11 +207,14 @@ async function run(
 		if (operation === 'generatePost') {
 			const options = this.getNodeParameter('postOptions', i, {}) as IDataObject;
 			const body: IDataObject = { request: this.getNodeParameter('request', i) as string };
-			const accounts = this.getNodeParameter('connectionIds', i, []) as string[];
+			const accounts = ids(this.getNodeParameter('connectionIds', i, []));
 			if (accounts.length) body.connection_ids = accounts;
 			for (const [k, v] of Object.entries(options)) {
 				if (k === 'sources') {
 					if (String(v).trim()) body.sources = [String(v)];
+				}
+				else if (k === 'image') {
+					if (v === true) body.image = {};
 				}
 				else if (k === 'max_credits') {
 					if (Number(v) > 0) body.max_credits = Number(v);
@@ -225,6 +243,23 @@ async function run(
 			}
 			const first = await postoryApiRequest.call(this, 'POST', path, { confirmation_token: quote.confirmation_token }, undefined, key);
 			return maybeWait.call(this, i, path, first);
+		}
+		if (operation === 'editVideo') {
+			const rows = ((this.getNodeParameter('editParts', i, {}) as IDataObject).part ?? []) as IDataObject[];
+			const parts = rows.map((row) => {
+				const part: IDataObject = { video_id: String(row.video_id ?? '').trim() };
+				if (Number(row.start) > 0) part.start = Number(row.start);
+				if (Number(row.end) > 0) part.end = Number(row.end);
+				return part;
+			});
+			if (!parts.length || parts.some((part) => !part.video_id)) {
+				throw new NodeOperationError(this.getNode(), 'Each part needs a Video ID', { itemIndex: i });
+			}
+			const body: IDataObject = { parts };
+			const folder = (this.getNodeParameter('folder', i, '') as string).trim();
+			if (folder) body.folder = folder;
+			const first = await postoryApiRequest.call(this, 'POST', '/videos/edit', body, undefined, key);
+			return maybeWait.call(this, i, '/videos', first);
 		}
 		if (operation === 'getGeneration') {
 			const kind = this.getNodeParameter('kind', i) as string;
@@ -304,7 +339,7 @@ async function createPost(this: IExecuteFunctions, i: number): Promise<IDataObje
 	const mode = this.getNodeParameter('mode', i) as string;
 	const fields = this.getNodeParameter('additionalFields', i, {}) as IDataObject;
 	const simplify = this.getNodeParameter('simplify', i, true) as boolean;
-	const accounts = this.getNodeParameter('connectionIds', i, []) as string[];
+	const accounts = ids(this.getNodeParameter('connectionIds', i, []));
 	const parts = toParts(this.getNodeParameter('text', i) as string, Boolean(fields.splitThread));
 	if (!parts.length) throw new NodeOperationError(this.getNode(), 'Text is empty', { itemIndex: i });
 	const body: IDataObject = { ...postBody.call(this, fields, i), parts };

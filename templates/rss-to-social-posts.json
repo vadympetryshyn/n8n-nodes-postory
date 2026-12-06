@@ -1,0 +1,160 @@
+{
+  "name": "Turn new RSS articles into social posts with Postory AI",
+  "nodes": [
+    {
+      "id": "s1",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -260
+      ],
+      "parameters": {
+        "width": 420,
+        "height": 520,
+        "content": "## Turn every new blog post into social posts\n\nWhen your RSS feed gets a new item, **Postory AI** writes a post for each of your connected social accounts, saves them as drafts, and puts each one in that account's **next free posting slot**.\n\n### Setup\n1. Create a Postory API key: postory.io → Settings → API keys.\n2. Add it as a **Postory API** credential.\n3. Put your feed URL in **New article**.\n4. Pick your accounts in **Write posts** (left empty, Postory uses your default account).\n\nEvery post shows on your Postory calendar, where you can edit it before it goes out.\n\nCosts: post writing is charged in Postory credits."
+      }
+    },
+    {
+      "id": "s2",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        340,
+        -180
+      ],
+      "parameters": {
+        "color": 5,
+        "width": 300,
+        "height": 200,
+        "content": "### Want to review first?\nDelete **Queue each post** and the posts stay as drafts in Postory."
+      }
+    },
+    {
+      "id": "n1",
+      "name": "New article",
+      "type": "n8n-nodes-base.rssFeedReadTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "feedUrl": "https://example.com/feed.xml"
+      }
+    },
+    {
+      "id": "n2",
+      "name": "Write posts",
+      "type": "n8n-nodes-postory.postory",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "resource": "ai",
+        "operation": "generatePost",
+        "request": "={{ 'Write a post that shares this article and makes people want to read it: ' + $json.title + ' ' + $json.link }}",
+        "postOptions": {
+          "sources": "={{ $json.contentSnippet || $json.content || $json.title }}"
+        },
+        "wait": true,
+        "timeout": 180
+      },
+      "credentials": {
+        "postoryApi": {
+          "id": "",
+          "name": "Postory account"
+        }
+      }
+    },
+    {
+      "id": "n3",
+      "name": "One item per post",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "fieldToSplitOut": "drafts",
+        "options": {}
+      }
+    },
+    {
+      "id": "n4",
+      "name": "Queue each post",
+      "type": "n8n-nodes-postory.postory",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "schedule",
+        "postId": "={{ $json.id }}",
+        "when": "next_slot"
+      },
+      "credentials": {
+        "postoryApi": {
+          "id": "",
+          "name": "Postory account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New article": {
+      "main": [
+        [
+          {
+            "node": "Write posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write posts": {
+      "main": [
+        [
+          {
+            "node": "One item per post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per post": {
+      "main": [
+        [
+          {
+            "node": "Queue each post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "pinData": {}
+}
