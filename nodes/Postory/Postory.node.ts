@@ -1,0 +1,391 @@
+import type {
+	IDataObject,
+	IExecuteFunctions,
+	INodeExecutionData,
+	INodeType,
+	INodeTypeDescription,
+	JsonObject,
+} from 'n8n-workflow';
+import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
+
+import {
+	getAccounts,
+	getAccountsOrDefault,
+	getNetworks,
+	postoryApiRequest,
+	postoryApiRequestAllItems,
+	simplifyPost,
+	toParts,
+	USER_AGENT,
+	waitForGeneration,
+} from './GenericFunctions';
+import { fieldProperties, operationProperties, resourceProperty } from './PostoryDescription';
+
+function list(value: unknown): string[] {
+	return String(value ?? '')
+		.split(',')
+		.map((v) => v.trim())
+		.filter((v) => v.length > 0);
+}
+
+/** A required ID field, trimmed; an empty one (an expression that found nothing) is the user's to fix. */
+function required(this: IExecuteFunctions, name: string, i: number): string {
+	const value = String(this.getNodeParameter(name, i, '') ?? '').trim();
+	if (!value || value === 'undefined' || value === 'null') {
+		throw new NodeOperationError(this.getNode(), `${name} is empty`, {
+			itemIndex: i,
+			description: 'Check the expression that fills it: the previous node gave no value',
+		});
+	}
+	return value;
+}
+
+function isoTime(value: unknown): string {
+	const date = new Date(String(value));
+	return Number.isNaN(date.getTime()) ? String(value) : date.toISOString();
+}
+
+export class Postory implements INodeType {
+	description: INodeTypeDescription = {
+		displayName: 'Postory',
+		name: 'postory',
+		icon: { light: 'file:postory.svg', dark: 'file:postory.dark.svg' },
+		group: ['output'],
+		version: [1],
+		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
+		description: 'Create, schedule and publish social posts, and generate posts, images and videos with Postory AI',
+		defaults: { name: 'Postory' },
+		usableAsTool: true,
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
+		credentials: [{ name: 'postoryApi', required: true }],
+		properties: [resourceProperty, ...operationProperties, ...fieldProperties],
+	};
+
+	methods = {
+		loadOptions: { getAccounts, getAccountsOrDefault, getNetworks },
+	};
+
+	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
+		const items = this.getInputData();
+		const returnData: INodeExecutionData[] = [];
+
+		for (let i = 0; i < items.length; i++) {
+			try {
+				const resource = this.getNodeParameter('resource', i) as string;
+				const operation = this.getNodeParameter('operation', i) as string;
+				const out = await run.call(this, resource, operation, i);
+				for (const json of Array.isArray(out) ? out : [out]) {
+					returnData.push({ json, pairedItem: { item: i } });
+				}
+			} catch (error) {
+				if (this.continueOnFail()) {
+					const description = (error as { description?: string }).description;
+					returnData.push({ json: { error: (error as Error).message, ...(description ? { description } : {}) }, pairedItem: { item: i } });
+					continue;
+				}
+				// Re-wrapping hands back an error already wrapped by the request helper.
+				if (error instanceof NodeOperationError) throw new NodeOperationError(this.getNode(), error);
+				throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i });
+			}
+		}
+		return [returnData];
+	}
+}
+
+async function run(
+	this: IExecuteFunctions,
+	resource: string,
+	operation: string,
+	i: number,
+): Promise<IDataObject | IDataObject[]> {
+	const key = { idempotent: true };
+
+	// ------------------------------------------------------------- account
+	if (resource === 'account') {
+		if (operation === 'getAll') {
+			const answer = await postoryApiRequest.call(this, 'GET', '/accounts');
+			return (answer.accounts as IDataObject[]) ?? [];
+		}
+		if (operation === 'getNetworks') {
+			const answer = await postoryApiRequest.call(this, 'GET', '/networks');
+			return (answer.networks as IDataObject[]) ?? [];
+		}
+		if (operation === 'getConnectLink') {
+			const network = this.getNodeParameter('network', i) as string;
+			const connectionId = this.getNodeParameter('connectionId', i, '') as string;
+			return postoryApiRequest.call(this, 'GET', `/networks/${encodeURIComponent(network)}/connect-link`, undefined, {
+				connection_id: connectionId,
+			});
+		}
+	}
+
+	// ---------------------------------------------------------------- post
+	if (resource === 'post') {
+		const postId = () => encodeURIComponent(required.call(this, 'postId', i));
+		const simplify = () => this.getNodeParameter('simplify', i, true) as boolean;
+
+		if (operation === 'create') return createPost.call(this, i);
+		if (operation === 'get') return postoryApiRequest.call(this, 'GET', `/drafts/${postId()}`);
+		if (operation === 'getAll') {
+			const filters = this.getNodeParameter('filters', i, {}) as IDataObject;
+			const all = this.getNodeParameter('returnAll', i) as boolean;
+			const limit = all ? undefined : (this.getNodeParameter('limit', i) as number);
+			const connectionId = this.getNodeParameter('connectionId', i, '') as string;
+			return postoryApiRequestAllItems.call(this, '/drafts', { status: 'draft', ...filters, connection_id: connectionId }, limit);
+		}
+		if (operation === 'update') {
+			const fields = this.getNodeParameter('additionalFields', i, {}) as IDataObject;
+			const body = postBody.call(this, fields, i);
+			if (fields.text) body.parts = toParts(String(fields.text), Boolean(fields.splitThread));
+			if (!Object.keys(body).length) {
+				throw new NodeOperationError(this.getNode(), 'Add at least one field to change', { itemIndex: i });
+			}
+			return postoryApiRequest.call(this, 'PATCH', `/drafts/${postId()}`, body);
+		}
+		if (operation === 'schedule') {
+			const when = this.getNodeParameter('when', i) as string;
+			const scheduledAt = when === 'next_slot' ? 'next_slot' : isoTime(this.getNodeParameter('scheduledAt', i));
+			const answer = await postoryApiRequest.call(this, 'POST', `/drafts/${postId()}/schedule`, { scheduled_at: scheduledAt }, undefined, key);
+			return simplify() ? simplifyPost(answer) : answer;
+		}
+		if (operation === 'publish') {
+			const answer = await publishNow.call(this, postId());
+			return simplify() ? simplifyPost(answer) : answer;
+		}
+		if (operation === 'archive') return postoryApiRequest.call(this, 'POST', `/drafts/${postId()}/archive`);
+	}
+
+	// --------------------------------------------------------------- media
+	if (resource === 'media') {
+		const postId = required.call(this, 'postId', i);
+		const options = this.getNodeParameter('options', i, {}) as IDataObject;
+		if (operation === 'upload') {
+			const field = this.getNodeParameter('binaryPropertyName', i) as string;
+			return uploadBinary.call(this, i, postId, field, options);
+		}
+		if (operation === 'attachFromUrl') {
+			const url = this.getNodeParameter('url', i) as string;
+			return postoryApiRequest.call(this, 'POST', `/drafts/${encodeURIComponent(postId)}/media/from-url`, { url, ...options });
+		}
+	}
+
+	// ------------------------------------------------------------ delivery
+	if (resource === 'delivery') {
+		if (operation === 'getAll') {
+			const all = this.getNodeParameter('returnAll', i) as boolean;
+			const limit = all ? undefined : (this.getNodeParameter('limit', i) as number);
+			const status = this.getNodeParameter('status', i) as string;
+			return postoryApiRequestAllItems.call(this, '/deliveries', { status }, limit);
+		}
+		const id = encodeURIComponent(required.call(this, 'deliveryId', i));
+		if (operation === 'getStatus') return postoryApiRequest.call(this, 'GET', `/deliveries/${id}`);
+		if (operation === 'cancel') return postoryApiRequest.call(this, 'POST', `/deliveries/${id}/cancel`, {});
+		if (operation === 'reschedule') {
+			const scheduledAt = isoTime(this.getNodeParameter('scheduledAt', i));
+			return postoryApiRequest.call(this, 'POST', `/deliveries/${id}/reschedule`, { scheduled_at: scheduledAt });
+		}
+	}
+
+	// ------------------------------------------------------------------ ai
+	if (resource === 'ai') {
+		if (operation === 'generatePost') {
+			const options = this.getNodeParameter('postOptions', i, {}) as IDataObject;
+			const body: IDataObject = { request: this.getNodeParameter('request', i) as string };
+			const accounts = this.getNodeParameter('connectionIds', i, []) as string[];
+			if (accounts.length) body.connection_ids = accounts;
+			for (const [k, v] of Object.entries(options)) {
+				if (k === 'sources') {
+					if (String(v).trim()) body.sources = [String(v)];
+				}
+				else if (k === 'max_credits') {
+					if (Number(v) > 0) body.max_credits = Number(v);
+				} else if (v !== '' && v !== undefined) body[k] = v;
+			}
+			const first = await postoryApiRequest.call(this, 'POST', '/generations', body, undefined, key);
+			return maybeWait.call(this, i, '/generations', first);
+		}
+		if (operation === 'generateImage' || operation === 'generateVideo') {
+			const path = operation === 'generateImage' ? '/images' : '/videos';
+			const options = this.getNodeParameter('mediaOptions', i, {}) as IDataObject;
+			const maxCredits = Number(options.max_credits ?? 0);
+			const body: IDataObject = { prompt: this.getNodeParameter('prompt', i) as string };
+			for (const [k, v] of Object.entries(options)) {
+				if (k === 'max_credits') continue;
+				if (k === 'duration' && (operation !== 'generateVideo' || !Number(v))) continue;
+				if (k === 'start_image' && operation !== 'generateVideo') continue;
+				if (v !== '' && v !== undefined) body[k] = v;
+			}
+			const quote = await postoryApiRequest.call(this, 'POST', `${path}/quote`, body);
+			const price = Number(quote.price_credits ?? 0);
+			if (maxCredits > 0 && price > maxCredits) {
+				throw new NodeOperationError(this.getNode(), `The price is ${price} credits, above Max Credits (${maxCredits})`, {
+					itemIndex: i,
+				});
+			}
+			const first = await postoryApiRequest.call(this, 'POST', path, { confirmation_token: quote.confirmation_token }, undefined, key);
+			return maybeWait.call(this, i, path, first);
+		}
+		if (operation === 'getGeneration') {
+			const kind = this.getNodeParameter('kind', i) as string;
+			const id = encodeURIComponent(this.getNodeParameter('generationId', i) as string);
+			return postoryApiRequest.call(this, 'GET', `/${kind}/${id}`);
+		}
+		if (operation === 'format') {
+			return postoryApiRequest.call(this, 'POST', '/format', {
+				text: this.getNodeParameter('text', i) as string,
+				action: this.getNodeParameter('action', i) as string,
+			}, undefined, key);
+		}
+	}
+
+	// ----------------------------------------------------------- analytics
+	if (resource === 'analytics') {
+		const days = this.getNodeParameter('days', i) as number;
+		const connectionId = this.getNodeParameter('connectionId', i, '') as string;
+		if (operation === 'getPostStats') {
+			const postId = required.call(this, 'postId', i);
+			return postoryApiRequest.call(this, 'GET', '/insights/post-stats', undefined, {
+				post_id: postId, connection_id: connectionId, days,
+			});
+		}
+		if (operation === 'getPerformance') {
+			return postoryApiRequest.call(this, 'GET', '/insights/performance', undefined, { days, connection_id: connectionId });
+		}
+	}
+
+	// --------------------------------------------------------------- reply
+	if (resource === 'reply') {
+		if (operation === 'getToAnswer') {
+			const answer = await postoryApiRequest.call(this, 'GET', '/replies-to-answer', undefined, {
+				connection_id: this.getNodeParameter('connectionId', i, '') as string,
+				limit: this.getNodeParameter('limit', i) as number,
+			});
+			return (answer.items as IDataObject[]) ?? [];
+		}
+		if (operation === 'answer') {
+			const items = [{ reply_to: this.getNodeParameter('replyTo', i) as string, text: this.getNodeParameter('text', i) as string }];
+			// Postory prices an answer first and sends it on the token it returns.
+			const quote = await postoryApiRequest.call(this, 'POST', '/replies', { items });
+			if (!quote.confirmation_token) return quote;
+			return postoryApiRequest.call(this, 'POST', '/replies', { items, confirmation_token: quote.confirmation_token }, undefined, key);
+		}
+	}
+
+	throw new NodeOperationError(this.getNode(), `Unsupported operation ${resource}.${operation}`, { itemIndex: i });
+}
+
+/** The create/update body from the Additional Fields (text and media handled by the caller). */
+function postBody(this: IExecuteFunctions, fields: IDataObject, i: number): IDataObject {
+	const body: IDataObject = {};
+	if (fields.firstComment) body.first_comment = fields.firstComment;
+	if (fields.labels) body.labels = list(fields.labels);
+	if (fields.postType) body.post_type = fields.postType;
+	if (fields.networkSettings) {
+		const raw = fields.networkSettings;
+		let settings: IDataObject;
+		try {
+			settings = (typeof raw === 'string' ? JSON.parse(raw || '{}') : raw) as IDataObject;
+		} catch {
+			throw new NodeOperationError(this.getNode(), 'Network Settings is not valid JSON', { itemIndex: i });
+		}
+		if (Object.keys(settings).length) body.network_settings = settings;
+	}
+	const versions = ((fields.versions as IDataObject)?.version as IDataObject[]) ?? [];
+	if (versions.length) {
+		body.versions = versions
+			.filter((v) => v.connectionId && v.text)
+			.map((v) => ({ connection_id: v.connectionId, parts: toParts(String(v.text), Boolean(fields.splitThread)) }));
+	}
+	return body;
+}
+
+async function createPost(this: IExecuteFunctions, i: number): Promise<IDataObject> {
+	const mode = this.getNodeParameter('mode', i) as string;
+	const fields = this.getNodeParameter('additionalFields', i, {}) as IDataObject;
+	const simplify = this.getNodeParameter('simplify', i, true) as boolean;
+	const accounts = this.getNodeParameter('connectionIds', i, []) as string[];
+	const parts = toParts(this.getNodeParameter('text', i) as string, Boolean(fields.splitThread));
+	if (!parts.length) throw new NodeOperationError(this.getNode(), 'Text is empty', { itemIndex: i });
+	const body: IDataObject = { ...postBody.call(this, fields, i), parts };
+	if (accounts.length) body.connection_ids = accounts;
+	const scheduledAt = mode === 'schedule' ? isoTime(this.getNodeParameter('scheduledAt', i)) : undefined;
+
+	const urls = list(fields.mediaUrls);
+	const binaries = list(fields.binaryProperties);
+	const key = { idempotent: true };
+
+	// No media: one call does it all.
+	if (!urls.length && !binaries.length) {
+		const answer = await postoryApiRequest.call(this, 'POST', '/posts', {
+			...body, mode, ...(scheduledAt ? { scheduled_at: scheduledAt } : {}), ...(mode === 'now' ? { confirm: true } : {}),
+		}, undefined, key);
+		return simplify ? simplifyPost(answer) : answer;
+	}
+
+	// Media goes on the saved draft first, then the post goes out its way.
+	const draft = await postoryApiRequest.call(this, 'POST', '/posts', { ...body, mode: 'draft' }, undefined, key);
+	const postId = String(draft.post_id);
+	const media: IDataObject[] = [];
+	for (const url of urls) {
+		media.push(await postoryApiRequest.call(this, 'POST', `/drafts/${encodeURIComponent(postId)}/media/from-url`, { url }));
+	}
+	for (const field of binaries) media.push(await uploadBinary.call(this, i, postId, field, {}));
+
+	let answer: IDataObject = draft;
+	if (mode === 'schedule' || mode === 'queue') {
+		answer = await postoryApiRequest.call(this, 'POST', `/drafts/${encodeURIComponent(postId)}/schedule`, {
+			scheduled_at: mode === 'queue' ? 'next_slot' : scheduledAt,
+		}, undefined, key);
+		answer.post_id = answer.post_id ?? postId;
+	} else if (mode === 'now') {
+		answer = await publishNow.call(this, encodeURIComponent(postId));
+		answer.post_id = answer.post_id ?? postId;
+	}
+	return simplify ? { ...simplifyPost(answer), media_count: media.length } : { ...answer, media };
+}
+
+/** Check and price, then publish on the token (or hand back the approval link when browser approval is on). */
+async function publishNow(this: IExecuteFunctions, postId: string): Promise<IDataObject> {
+	const preflight = await postoryApiRequest.call(this, 'POST', `/drafts/${postId}/preflight`, {});
+	if (!preflight.confirmation_token) return preflight;
+	if (preflight.approval_url) return { ...preflight, status: 'needs_approval' };
+	return postoryApiRequest.call(this, 'POST', `/drafts/${postId}/publish`, {
+		confirmation_token: preflight.confirmation_token,
+	}, undefined, { idempotent: true });
+}
+
+/** Presign → PUT the bytes to storage → attach to the post. */
+async function uploadBinary(
+	this: IExecuteFunctions,
+	i: number,
+	postId: string,
+	field: string,
+	options: IDataObject,
+): Promise<IDataObject> {
+	const meta = this.helpers.assertBinaryData(i, field);
+	const buffer = await this.helpers.getBinaryDataBuffer(i, field);
+	const presign = await postoryApiRequest.call(this, 'POST', '/media', {
+		post_id: postId,
+		file_name: meta.fileName ?? `upload.${meta.fileExtension ?? 'bin'}`,
+		mime_type: meta.mimeType,
+		file_size: buffer.length,
+		...options,
+	}, undefined, { idempotent: true });
+	const upload = presign.upload as IDataObject;
+	await this.helpers.httpRequest({
+		method: 'PUT',
+		url: String(upload.url),
+		headers: { ...((upload.headers as IDataObject) ?? {}), 'User-Agent': USER_AGENT },
+		body: buffer,
+		json: false,
+	});
+	return postoryApiRequest.call(this, 'POST', `/media/${encodeURIComponent(String(presign.media_id))}/attach`, {});
+}
+
+async function maybeWait(this: IExecuteFunctions, i: number, path: string, first: IDataObject): Promise<IDataObject> {
+	const wait = this.getNodeParameter('wait', i, true) as boolean;
+	if (!wait) return first;
+	const timeout = this.getNodeParameter('timeout', i, 120) as number;
+	return waitForGeneration.call(this, path, first, timeout);
+}

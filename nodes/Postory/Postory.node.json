@@ -1,0 +1,10 @@
+{
+	"node": "n8n-nodes-postory.postory",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Marketing & Content"],
+	"resources": {
+		"credentialDocumentation": [{ "url": "https://postory.io/docs/api/authentication" }],
+		"primaryDocumentation": [{ "url": "https://github.com/vadympetryshyn/n8n-nodes-postory#readme" }]
+	}
+}

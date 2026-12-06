@@ -1,0 +1,63 @@
+{
+  "name": "n8n-nodes-postory",
+  "version": "1.0.2",
+  "description": "n8n nodes for Postory: create, schedule and publish social posts across networks, upload media, generate posts, images and videos with Postory AI, and trigger on published posts and replies.",
+  "license": "MIT",
+  "homepage": "https://postory.io/integrations/n8n",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "postory",
+    "social media",
+    "scheduler",
+    "instagram",
+    "tiktok",
+    "linkedin",
+    "x",
+    "threads",
+    "bluesky",
+    "youtube"
+  ],
+  "author": {
+    "name": "Vadym Petryshyn",
+    "url": "https://postory.io",
+    "email": "support@postory.io"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vadympetryshyn/n8n-nodes-postory.git"
+  },
+  "scripts": {
+    "build": "n8n-node build",
+    "build:watch": "tsc --watch",
+    "dev": "n8n-node dev",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "release": "n8n-node release",
+    "prepublishOnly": "n8n-node prerelease"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/PostoryApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Postory/Postory.node.js",
+      "dist/nodes/PostoryTrigger/PostoryTrigger.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "*",
+    "eslint": "9.32.0",
+    "prettier": "3.6.2",
+    "release-it": "^21.1.0",
+    "typescript": "5.9.2"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}

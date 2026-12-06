@@ -1,0 +1,84 @@
+# n8n-nodes-postory
+
+The official [Postory](https://postory.io) nodes for [n8n](https://n8n.io/). Postory is an AI social media studio:
+create standout content with AI and publish it to every social network you connect.
+
+With these nodes a workflow can write posts with Postory AI, generate images and videos, schedule or publish posts
+to your connected accounts, upload media, follow each delivery, read post stats and answer replies — and start a
+workflow when a post is published or fails, or when someone replies.
+
+[Installation](#installation) · [Credentials](#credentials) · [Operations](#operations) · [Trigger](#postory-trigger) ·
+[Examples](#examples) · [Notes](#notes) · [Resources](#resources)
+
+## Installation
+
+In n8n open **Settings → Community nodes → Install** and enter `n8n-nodes-postory`. Self-hosted n8n can also follow the
+[community nodes installation guide](https://docs.n8n.io/integrations/community-nodes/installation/).
+
+## Credentials
+
+1. Sign in at [postory.io](https://postory.io) and connect your social accounts on **Channels**.
+2. Open **Settings → API keys** and create a key (it starts with `pst_`).
+3. In n8n create a **Postory API** credential and paste the key. Leave **Base URL** as `https://postory.io`.
+
+Publishing through the API uses your Postory plan and credits; paid AI work (posts, images, videos) is charged in
+credits at the same prices as in the app.
+
+## Operations
+
+The networks and accounts you can pick are read from Postory live, so a network Postory adds shows up here without a
+node update.
+
+| Resource | Operations |
+| --- | --- |
+| Account | Get Many (your connected accounts), Get Networks, Get Connect Link |
+| Post | Create (draft, schedule, next free slot or publish now), Get, Get Many, Update, Schedule, Publish Now, Archive |
+| Media | Upload (a file from a previous node), Attach From URL |
+| Delivery | Get Many, Get Status, Cancel, Reschedule |
+| AI | Generate Post, Generate Image, Generate Video, Get Generation, Format Text |
+| Analytics | Get Post Stats, Get Performance |
+| Reply | Get Replies to Answer, Answer |
+
+- **Create** takes one text for every account, or a separate text per account (**Per-Account Texts**). Split a thread with a
+  line of `---` between posts and turn on **Thread**.
+- **Publish Now** checks the post first. When your settings ask you to approve publishing in the browser, the node
+  returns `needs_approval` with an `approval_url` instead of publishing.
+- **AI** operations wait for the result up to a timeout you set; if it runs longer, the node returns the generation
+  ID for **Get Generation**. Images and videos are quoted first, and **Max Credits** stops one that costs more.
+- Every write sends an `Idempotency-Key`, so a retried item does not make a second post.
+- The node can be used as a tool by n8n's **AI Agent**.
+
+## Postory Trigger
+
+Pick the events (Post Published, Post Failed, Post Scheduled, Reply Received, Import Completed) and, if you like,
+the accounts. When the workflow is activated the trigger registers a Postory webhook and removes it when the workflow
+is deactivated. Each event is checked against its signature before the workflow runs.
+
+Postory delivers webhooks only to a public `https` address: a local n8n needs a tunnel (or use n8n Cloud). Each active
+Postory Trigger uses one of your 10 webhooks.
+
+## Examples
+
+- **RSS to social:** RSS Feed Trigger → Postory *AI → Generate Post* (the article as source text) → Postory *Post →
+  Create* with mode *Next Free Slot*.
+- **Content calendar in Google Sheets:** Schedule Trigger → Google Sheets (rows due today) → Postory *Post → Create*
+  with mode *Schedule* and media URLs → Google Sheets (mark as scheduled).
+- **Failure alerts:** Postory Trigger (*Post Failed*) → Slack or Telegram message with the error and the post link.
+
+Ready-made templates: [postory.io/integrations/n8n](https://postory.io/integrations/n8n).
+
+## Notes
+
+- Errors carry Postory's code: out of credits (with a link to buy more), posting too often (with the next allowed
+  time) and rate limits are explained in the error message.
+- The API reference is at [postory.io/docs/api](https://postory.io/docs/api).
+
+## Resources
+
+- [Postory](https://postory.io)
+- [Postory API docs](https://postory.io/docs/api)
+- [n8n community nodes documentation](https://docs.n8n.io/integrations/#community-nodes)
+
+## Version history
+
+See [CHANGELOG.md](CHANGELOG.md).
