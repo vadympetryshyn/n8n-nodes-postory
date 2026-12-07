@@ -161,11 +161,15 @@ async function run(
 		if (operation === 'schedule') {
 			const when = this.getNodeParameter('when', i) as string;
 			const scheduledAt = when === 'next_slot' ? 'next_slot' : isoTime(this.getNodeParameter('scheduledAt', i));
-			const answer = await postoryApiRequest.call(this, 'POST', `/drafts/${postId()}/schedule`, { scheduled_at: scheduledAt }, undefined, key);
+			const answer = await schedule.call(this, postId(), scheduledAt, i);
 			return simplify() ? simplifyPost(answer) : answer;
 		}
 		if (operation === 'publish') {
-			const answer = await publishNow.call(this, postId());
+			const id = postId();
+			const tokens = ids(this.getNodeParameter('approvalToken', i, ''));
+			const answer = tokens.length
+				? await publishWith.call(this, id, tokens.map((token) => ({ confirmation_token: token })))
+				: await publishNow.call(this, id, i);
 			return simplify() ? simplifyPost(answer) : answer;
 		}
 		if (operation === 'archive') return postoryApiRequest.call(this, 'POST', `/drafts/${postId()}/archive`);
@@ -394,27 +398,91 @@ async function createPost(this: IExecuteFunctions, i: number): Promise<IDataObje
 	}
 	for (const field of binaries) media.push(await uploadBinary.call(this, i, postId, field, {}));
 
-	let answer: IDataObject = draft;
+	// The answer reads like the one-call post's: mode, status and the post's links, media or not.
+	let answer: IDataObject = {};
 	if (mode === 'schedule' || mode === 'queue') {
-		answer = await postoryApiRequest.call(this, 'POST', `/drafts/${encodeURIComponent(postId)}/schedule`, {
-			scheduled_at: mode === 'queue' ? 'next_slot' : scheduledAt,
-		}, undefined, key);
-		answer.post_id = answer.post_id ?? postId;
+		const scheduled = await schedule.call(this, encodeURIComponent(postId), mode === 'queue' ? 'next_slot' : String(scheduledAt), i);
+		answer = { ...scheduled, status: scheduled.status === 'partially_scheduled' ? scheduled.status : 'scheduled' };
 	} else if (mode === 'now') {
-		answer = await publishNow.call(this, encodeURIComponent(postId));
-		answer.post_id = answer.post_id ?? postId;
+		const published = await publishNow.call(this, encodeURIComponent(postId), i);
+		answer = published.status === 'needs_approval' ? { ...published, status: 'approval_required' } : published;
 	}
-	return simplify ? { ...simplifyPost(answer), media_count: media.length } : { ...answer, media };
+	const out: IDataObject = { ...draft, ...answer, post_id: postId, mode };
+	return simplify ? { ...simplifyPost(out), media_count: media.length } : { ...out, media };
 }
 
-/** Check and price, then publish on the token (or hand back the approval link when browser approval is on). */
-async function publishNow(this: IExecuteFunctions, postId: string): Promise<IDataObject> {
-	const preflight = await postoryApiRequest.call(this, 'POST', `/drafts/${postId}/preflight`, {});
-	if (!preflight.confirmation_token) return preflight;
-	if (preflight.approval_url) return { ...preflight, status: 'needs_approval' };
-	return postoryApiRequest.call(this, 'POST', `/drafts/${postId}/publish`, {
-		confirmation_token: preflight.confirmation_token,
+/** Each account that stands in the way, as a person reads it. */
+function accountReasons(entries: IDataObject[]): string {
+	return entries
+		.map((entry) => {
+			const issues = Array.isArray(entry.issues) ? (entry.issues as IDataObject[]) : [];
+			const error = (entry.error ?? entry) as IDataObject;
+			const why =
+				issues.map((issue) => String(issue.message ?? issue.code)).join('; ') ||
+				String(error.message ?? error.code ?? 'refused');
+			return entry.label ? `${String(entry.label)}: ${why}` : why;
+		})
+		.join(' · ');
+}
+
+/** Queue a saved post. Several accounts answer one line each: nothing queued is an error, some is `partially_scheduled`. */
+async function schedule(this: IExecuteFunctions, postId: string, scheduledAt: string, i: number): Promise<IDataObject> {
+	const answer = await postoryApiRequest.call(this, 'POST', `/drafts/${postId}/schedule`, {
+		scheduled_at: scheduledAt,
 	}, undefined, { idempotent: true });
+	if (!Array.isArray(answer.deliveries)) return answer;
+	const lines = answer.deliveries as IDataObject[];
+	const refused = lines.filter((line) => line.ok === false);
+	if (refused.length === lines.length) {
+		throw new NodeOperationError(this.getNode(), 'Nothing was scheduled: the post is still a draft', {
+			itemIndex: i,
+			description: accountReasons(refused),
+		});
+	}
+	return { ...answer, status: refused.length ? 'partially_scheduled' : 'scheduled' };
+}
+
+/**
+ * Check and price, then publish — one token per account when the post has several — or hand back the approval
+ * links when browser approval is on. As in `POST /posts`, nothing goes out unless every account passes.
+ */
+async function publishNow(this: IExecuteFunctions, postId: string, i: number): Promise<IDataObject> {
+	const preflight = await postoryApiRequest.call(this, 'POST', `/drafts/${postId}/preflight`, {});
+	const entries = Array.isArray(preflight.deliveries) ? (preflight.deliveries as IDataObject[]) : [preflight];
+	const blocked = entries.filter((entry) => !entry.confirmation_token);
+	if (blocked.length) {
+		throw new NodeOperationError(this.getNode(), 'Nothing was published: the post cannot go out as it is', {
+			itemIndex: i,
+			description: accountReasons(blocked),
+		});
+	}
+	const waiting = entries.find((entry) => entry.approval_url);
+	if (waiting) return { ...preflight, status: 'needs_approval', approval_url: waiting.approval_url };
+	return publishWith.call(this, postId, entries);
+}
+
+/** Publish on each token. One account's refusal does not undo the others; all refused is the error. */
+async function publishWith(this: IExecuteFunctions, postId: string, entries: IDataObject[]): Promise<IDataObject> {
+	const results: IDataObject[] = [];
+	let sent = 0;
+	let failure: unknown;
+	for (const entry of entries) {
+		try {
+			const result = await postoryApiRequest.call(this, 'POST', `/drafts/${postId}/publish`, {
+				confirmation_token: entry.confirmation_token,
+			}, undefined, { idempotent: true });
+			results.push({ ...(entry.connection_id ? { connection_id: entry.connection_id } : {}), ...result });
+			sent++;
+		} catch (error) {
+			failure = error;
+			const { message, description } = error as { message: string; description?: string };
+			results.push({ connection_id: entry.connection_id, status: 'failed', error: { message, description } });
+		}
+	}
+	if (!sent) throw failure;
+	if (results.length === 1) return results[0];
+	const statuses = [...new Set(results.map((result) => String(result.status)))];
+	return { post_id: decodeURIComponent(postId), status: statuses.length === 1 ? statuses[0] : 'mixed', deliveries: results };
 }
 
 /** Presign → PUT the bytes to storage → attach to the post. */

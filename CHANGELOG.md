@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-07 — Publishing a post with several accounts
+
+- Post → Publish Now (and Create with Publish Now and media) publishes to every account on the post. Before, a post
+  with several accounts ended green and nothing was published.
+- A post that cannot go out as it is fails the node with the reason, instead of ending green; so does a schedule that
+  no account took. A schedule some accounts refused says `partially_scheduled` and why.
+- Create with media answers like Create without it: `mode`, `status` and `web_url`.
+- A publish to one account answers with the post's `permalink`, or `last_error` when it failed.
+- Publish approval: the answer carries an `approval_token`, and Publish Now takes it once the link is approved.
+
 ## 2026-12-06 — Save Video Frame
 
 - Media → Save Video Frame: the still of a video at a moment into the media library as an image — a start frame for

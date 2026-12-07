@@ -320,6 +320,16 @@ const postFields: INodeProperties[] = [
 	},
 	postIdField('post', ['get', 'update', 'schedule', 'publish', 'archive']),
 	{
+		displayName: 'Approval Token',
+		name: 'approvalToken',
+		type: 'string',
+		typeOptions: { password: true },
+		default: '',
+		description:
+			'Only with publish approval turned on in Postory: the approval_token a Publish Now or Create returned, after the link was approved (valid 10 minutes). Empty: check and publish now.',
+		displayOptions: show('post', ['publish']),
+	},
+	{
 		displayName: 'When',
 		name: 'when',
 		type: 'options',
