@@ -165,11 +165,7 @@ async function run(
 			return simplify() ? simplifyPost(answer) : answer;
 		}
 		if (operation === 'publish') {
-			const id = postId();
-			const tokens = ids(this.getNodeParameter('approvalToken', i, ''));
-			const answer = tokens.length
-				? await publishWith.call(this, id, tokens.map((token) => ({ confirmation_token: token })))
-				: await publishNow.call(this, id, i);
+			const answer = await publishNow.call(this, postId(), i);
 			return simplify() ? simplifyPost(answer) : answer;
 		}
 		if (operation === 'archive') return postoryApiRequest.call(this, 'POST', `/drafts/${postId()}/archive`);
@@ -404,8 +400,7 @@ async function createPost(this: IExecuteFunctions, i: number): Promise<IDataObje
 		const scheduled = await schedule.call(this, encodeURIComponent(postId), mode === 'queue' ? 'next_slot' : String(scheduledAt), i);
 		answer = { ...scheduled, status: scheduled.status === 'partially_scheduled' ? scheduled.status : 'scheduled' };
 	} else if (mode === 'now') {
-		const published = await publishNow.call(this, encodeURIComponent(postId), i);
-		answer = published.status === 'needs_approval' ? { ...published, status: 'approval_required' } : published;
+		answer = await publishNow.call(this, encodeURIComponent(postId), i);
 	}
 	const out: IDataObject = { ...draft, ...answer, post_id: postId, mode };
 	return simplify ? { ...simplifyPost(out), media_count: media.length } : { ...out, media };
@@ -443,8 +438,8 @@ async function schedule(this: IExecuteFunctions, postId: string, scheduledAt: st
 }
 
 /**
- * Check and price, then publish — one token per account when the post has several — or hand back the approval
- * links when browser approval is on. As in `POST /posts`, nothing goes out unless every account passes.
+ * Check and price, then publish — one token per account when the post has several. As in `POST /posts`,
+ * nothing goes out unless every account passes.
  */
 async function publishNow(this: IExecuteFunctions, postId: string, i: number): Promise<IDataObject> {
 	const preflight = await postoryApiRequest.call(this, 'POST', `/drafts/${postId}/preflight`, {});
@@ -456,8 +451,6 @@ async function publishNow(this: IExecuteFunctions, postId: string, i: number): P
 			description: accountReasons(blocked),
 		});
 	}
-	const waiting = entries.find((entry) => entry.approval_url);
-	if (waiting) return { ...preflight, status: 'needs_approval', approval_url: waiting.approval_url };
 	return publishWith.call(this, postId, entries);
 }
 

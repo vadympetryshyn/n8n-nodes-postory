@@ -42,9 +42,7 @@ node update.
 - **Create** takes one text for every account, or a separate text per account (**Per-Account Texts**). Split a thread with a
   line of `---` between posts and turn on **Thread**.
 - **Publish Now** checks the post first and publishes it to every account on it; if one account cannot take it,
-  nothing goes out and the node says why. When your settings ask you to approve publishing in the browser, the node
-  returns `needs_approval` with an `approval_url` and an `approval_token` instead: approve the link, then run
-  **Publish Now** again with that **Approval Token** (valid 10 minutes; a Wait node fits between the two).
+  nothing goes out and the node says why. No approval step: your API key's publish permission is enough.
 - **AI** operations wait for the result up to a timeout you set; if it runs longer, the node returns the generation
   ID for **Get Generation**. Images and videos are quoted first, and **Max Credits** stops one that costs more.
 - Every write sends an `Idempotency-Key`, so a retried item does not make a second post.

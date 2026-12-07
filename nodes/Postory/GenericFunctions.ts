@@ -196,7 +196,6 @@ export function simplifyPost(answer: IDataObject): IDataObject {
 		'task_id',
 		'web_url',
 		'preview_url',
-		'approval_url',
 		'needs_confirmation',
 		'permalink',
 		'last_error',
@@ -231,19 +230,6 @@ export function simplifyPost(answer: IDataObject): IDataObject {
 				connection_id: answer.connection_id,
 			},
 		];
-	}
-	// Browser approval: each account's link to approve and the token Publish Now takes afterwards.
-	if (out.approval_url) {
-		const checked = (answer.preflight ?? answer) as IDataObject;
-		const entries = (Array.isArray(checked.deliveries) ? checked.deliveries : [checked]) as IDataObject[];
-		const approvals = entries
-			.filter((e) => e.approval_url && e.confirmation_token)
-			.map((e) => ({ account: e.label, approval_url: e.approval_url, approval_token: e.confirmation_token }));
-		if (approvals.length) {
-			out.approvals = approvals;
-			out.approval_token = approvals.map((a) => a.approval_token).join(',');
-			delete out.deliveries;
-		}
 	}
 	return out;
 }

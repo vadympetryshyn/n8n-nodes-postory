@@ -8,7 +8,7 @@
   no account took. A schedule some accounts refused says `partially_scheduled` and why.
 - Create with media answers like Create without it: `mode`, `status` and `web_url`.
 - A publish to one account answers with the post's `permalink`, or `last_error` when it failed.
-- Publish approval: the answer carries an `approval_token`, and Publish Now takes it once the link is approved.
+- Publish Now needs no approval: your API key's publish permission is enough. The Approval Token field is gone.
 
 ## 2026-12-06 — Save Video Frame
 
