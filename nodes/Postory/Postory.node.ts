@@ -222,6 +222,10 @@ async function run(
 				if (k === 'sources') {
 					if (String(v).trim()) body.sources = [String(v)];
 				}
+				else if (k === 'documents') {
+					const links = list(v);
+					if (links.length) body.documents = links;
+				}
 				else if (k === 'image') {
 					if (v === true) body.image = {};
 				}
@@ -241,6 +245,7 @@ async function run(
 				if (k === 'max_credits') continue;
 				if (k === 'duration' && (operation !== 'generateVideo' || !Number(v))) continue;
 				if (k === 'start_image' && operation !== 'generateVideo') continue;
+				if (k === 'variants' && Number(v) <= 1) continue;
 				if (v !== '' && v !== undefined) body[k] = v;
 			}
 			const quote = await postoryApiRequest.call(this, 'POST', `${path}/quote`, body);
@@ -267,7 +272,37 @@ async function run(
 			const body: IDataObject = { parts };
 			const folder = (this.getNodeParameter('folder', i, '') as string).trim();
 			if (folder) body.folder = folder;
+			const audioId = (this.getNodeParameter('editAudioId', i, '') as string).trim();
+			if (audioId) {
+				const audio: IDataObject = { audio_id: audioId, mode: this.getNodeParameter('editAudioMode', i, 'replace') };
+				const at = Number(this.getNodeParameter('editAudioAt', i, 0));
+				const from = Number(this.getNodeParameter('editAudioStart', i, 0));
+				if (at > 0) audio.at = at;
+				if (from > 0) audio.start = from;
+				body.audio = audio;
+			}
 			const first = await postoryApiRequest.call(this, 'POST', '/videos/edit', body, undefined, key);
+			return maybeWait.call(this, i, '/videos', first);
+		}
+		if (operation === 'changeVideo') {
+			const options = this.getNodeParameter('changeOptions', i, {}) as IDataObject;
+			const body: IDataObject = {
+				video_id: (this.getNodeParameter('changeVideoId', i) as string).trim(),
+				prompt: (this.getNodeParameter('changePrompt', i) as string).trim(),
+			};
+			if (options.changer) body.changer = options.changer;
+			const photos = String(options.reference_images ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+			if (photos.length) body.reference_images = photos;
+			if (String(options.folder ?? '').trim()) body.folder = String(options.folder).trim();
+			const quote = await postoryApiRequest.call(this, 'POST', '/videos/change/quote', body);
+			const price = Number(quote.price_credits ?? 0);
+			const maxCredits = Number(options.max_credits ?? 0);
+			if (maxCredits > 0 && price > maxCredits) {
+				throw new NodeOperationError(this.getNode(), `The price is ${price} credits, above Max Credits (${maxCredits})`, {
+					itemIndex: i,
+				});
+			}
+			const first = await postoryApiRequest.call(this, 'POST', '/videos/change', { confirmation_token: quote.confirmation_token }, undefined, key);
 			return maybeWait.call(this, i, '/videos', first);
 		}
 		if (operation === 'upscaleVideo') {

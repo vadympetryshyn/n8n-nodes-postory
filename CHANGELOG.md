@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-07 — Write posts from documents
+
+- AI → Generate Post → Options → Document URLs: https links to PDF (30 pages at most), DOCX, TXT or Markdown files
+  (10 MB, 5 at most) the posts are written from. Postory reads their text; a scanned PDF is refused.
+
 ## 2026-12-07 — Publishing a post with several accounts
 
 - Post → Publish Now (and Create with Publish Now and media) publishes to every account on the post. Before, a post
@@ -9,6 +14,13 @@
 - Create with media answers like Create without it: `mode`, `status` and `web_url`.
 - A publish to one account answers with the post's `permalink`, or `last_error` when it failed.
 - Publish Now needs no approval: your API key's publish permission is enough. The Approval Token field is gone.
+
+## 2026-12-07 — Change Video
+
+- AI → Change Video: change something inside a media library video — swap, add, remove or restyle what the words say,
+  a person or thing from photos put in — its motion and sound kept, with FLUX Video Edit (words only) or Kling 4 Flash
+  Edit (photos), priced before it starts and capped by Max Credits (`POST /api/v1/videos/change/quote`, then
+  `POST /api/v1/videos/change`).
 
 ## 2026-12-06 — Save Video Frame
 
