@@ -123,13 +123,14 @@ export async function postoryApiRequestAllItems(
 	path: string,
 	qs: IDataObject,
 	limit?: number,
+	pageSize = 50,
 ): Promise<IDataObject[]> {
 	const out: IDataObject[] = [];
 	let cursor: string | undefined;
 	do {
 		const page = await postoryApiRequest.call(this, 'GET', path, undefined, {
 			...qs,
-			limit: limit ? Math.min(50, limit - out.length) : 50,
+			limit: limit ? Math.min(pageSize, limit - out.length) : pageSize,
 			cursor,
 		});
 		out.push(...((page.items as IDataObject[]) ?? []));

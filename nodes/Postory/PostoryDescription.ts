@@ -134,13 +134,22 @@ const accountsField = (resource: string, operation: string[], description: strin
 });
 
 const accountField = (resource: string, operation: string[], description: string): INodeProperties => ({
-	displayName: 'Account Name or ID',
-	name: 'connectionId',
-	type: 'options',
-	typeOptions: { loadOptionsMethod: 'getAccountsOrDefault' },
-	default: '',
+	displayName: 'Options',
+	name: 'accountOptions',
+	type: 'collection',
+	placeholder: 'Add Option',
+	default: {},
 	displayOptions: show(resource, operation),
-	description: `${description}. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.`,
+	options: [
+		{
+			displayName: 'Account Name or ID',
+			name: 'connectionId',
+			type: 'options',
+			typeOptions: { loadOptionsMethod: 'getAccountsOrDefault' },
+			default: '',
+			description: `${description}. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.`,
+		},
+	],
 });
 
 const postIdField = (resource: string, operation: string[]): INodeProperties => ({
@@ -570,51 +579,50 @@ const aiFields: INodeProperties[] = [
 		],
 	},
 	{
-		displayName: 'Folder',
-		name: 'folder',
-		type: 'string',
-		default: '',
-		displayOptions: show('ai', ['editVideo']),
-		description: 'A media library folder (ID or name) for the new video',
-	},
-	{
-		displayName: 'Audio ID',
-		name: 'editAudioId',
-		type: 'string',
-		default: '',
-		displayOptions: show('ai', ['editVideo']),
-		description: 'An audio file (media library asset ID) laid over the new video: music or a voice-over. With it, one whole video is enough.',
-	},
-	{
-		displayName: 'Audio Mode',
-		name: 'editAudioMode',
-		type: 'options',
-		default: 'replace',
+		displayName: 'Options',
+		name: 'editOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
 		displayOptions: show('ai', ['editVideo']),
 		options: [
-			{ name: 'Replace the Sound', value: 'replace' },
-			{ name: 'Under the Sound (Music)', value: 'under' },
-			{ name: 'Over the Sound (Voice-Over)', value: 'over' },
+			{
+				displayName: 'Audio At (Seconds)',
+				name: 'editAudioAt',
+				type: 'number',
+				typeOptions: { minValue: 0 },
+				default: 0,
+				description: 'The new video’s second the audio starts at',
+			},
+			{
+				displayName: 'Audio From (Seconds)',
+				name: 'editAudioStart',
+				type: 'number',
+				typeOptions: { minValue: 0 },
+				default: 0,
+				description: 'The audio’s second it plays from',
+			},
+			{
+				displayName: 'Audio ID',
+				name: 'editAudioId',
+				type: 'string',
+				default: '',
+				description: 'An audio file (media library asset ID) laid over the new video: music or a voice-over. With it, one whole video is enough.',
+			},
+			{
+				displayName: 'Audio Mode',
+				name: 'editAudioMode',
+				type: 'options',
+				default: 'replace',
+				options: [
+					{ name: 'Replace the Sound', value: 'replace' },
+					{ name: 'Under the Sound (Music)', value: 'under' },
+					{ name: 'Over the Sound (Voice-Over)', value: 'over' },
+				],
+				description: 'How the audio goes on: as the only sound, quiet under the clips’ own sound, or over it with the clips’ sound turned down',
+			},
+			{ displayName: 'Folder', name: 'folder', type: 'string', default: '', description: 'A media library folder (ID or name) for the new video' },
 		],
-		description: 'How the audio goes on: as the only sound, quiet under the clips’ own sound, or over it with the clips’ sound turned down',
-	},
-	{
-		displayName: 'Audio At (Seconds)',
-		name: 'editAudioAt',
-		type: 'number',
-		typeOptions: { minValue: 0 },
-		default: 0,
-		displayOptions: show('ai', ['editVideo']),
-		description: 'The new video’s second the audio starts at',
-	},
-	{
-		displayName: 'Audio From (Seconds)',
-		name: 'editAudioStart',
-		type: 'number',
-		typeOptions: { minValue: 0 },
-		default: 0,
-		displayOptions: show('ai', ['editVideo']),
-		description: 'The audio’s second it plays from',
 	},
 	...waitFields(['editVideo'], 120),
 	{
@@ -754,16 +762,8 @@ const analyticsFields: INodeProperties[] = [
 
 // -------------------------------------------------------------------- reply
 const replyFields: INodeProperties[] = [
+	...returnAll('reply', ['getToAnswer']),
 	accountField('reply', ['getToAnswer'], 'Which account; needed when you have several and no default'),
-	{
-		displayName: 'Limit',
-		name: 'limit',
-		type: 'number',
-		typeOptions: { minValue: 1 },
-		default: 50,
-		displayOptions: show('reply', ['getToAnswer']),
-		description: 'Max number of results to return',
-	},
 	{
 		displayName: 'Reply ID',
 		name: 'replyTo',

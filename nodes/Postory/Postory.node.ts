@@ -43,6 +43,12 @@ function ids(value: unknown): string[] {
 	return list(text);
 }
 
+/** The account picked under Options (empty: the default account). */
+function accountOf(this: IExecuteFunctions, i: number): string {
+	const options = this.getNodeParameter('accountOptions', i, {}) as IDataObject;
+	return String(options.connectionId ?? '');
+}
+
 /** A required ID field, trimmed; an empty one (an expression that found nothing) is the user's to fix. */
 function required(this: IExecuteFunctions, name: string, i: number): string {
 	const value = String(this.getNodeParameter(name, i, '') ?? '').trim();
@@ -128,7 +134,7 @@ async function run(
 		}
 		if (operation === 'getConnectLink') {
 			const network = this.getNodeParameter('network', i) as string;
-			const connectionId = this.getNodeParameter('connectionId', i, '') as string;
+			const connectionId = accountOf.call(this, i);
 			return postoryApiRequest.call(this, 'GET', `/networks/${encodeURIComponent(network)}/connect-link`, undefined, {
 				connection_id: connectionId,
 			});
@@ -146,7 +152,7 @@ async function run(
 			const filters = this.getNodeParameter('filters', i, {}) as IDataObject;
 			const all = this.getNodeParameter('returnAll', i) as boolean;
 			const limit = all ? undefined : (this.getNodeParameter('limit', i) as number);
-			const connectionId = this.getNodeParameter('connectionId', i, '') as string;
+			const connectionId = accountOf.call(this, i);
 			return postoryApiRequestAllItems.call(this, '/drafts', { status: 'draft', ...filters, connection_id: connectionId }, limit);
 		}
 		if (operation === 'update') {
@@ -270,13 +276,14 @@ async function run(
 				throw new NodeOperationError(this.getNode(), 'Each part needs a Video ID', { itemIndex: i });
 			}
 			const body: IDataObject = { parts };
-			const folder = (this.getNodeParameter('folder', i, '') as string).trim();
+			const editOptions = this.getNodeParameter('editOptions', i, {}) as IDataObject;
+			const folder = String(editOptions.folder ?? '').trim();
 			if (folder) body.folder = folder;
-			const audioId = (this.getNodeParameter('editAudioId', i, '') as string).trim();
+			const audioId = String(editOptions.editAudioId ?? '').trim();
 			if (audioId) {
-				const audio: IDataObject = { audio_id: audioId, mode: this.getNodeParameter('editAudioMode', i, 'replace') };
-				const at = Number(this.getNodeParameter('editAudioAt', i, 0));
-				const from = Number(this.getNodeParameter('editAudioStart', i, 0));
+				const audio: IDataObject = { audio_id: audioId, mode: editOptions.editAudioMode ?? 'replace' };
+				const at = Number(editOptions.editAudioAt ?? 0);
+				const from = Number(editOptions.editAudioStart ?? 0);
 				if (at > 0) audio.at = at;
 				if (from > 0) audio.start = from;
 				body.audio = audio;
@@ -339,7 +346,7 @@ async function run(
 	// ----------------------------------------------------------- analytics
 	if (resource === 'analytics') {
 		const days = this.getNodeParameter('days', i) as number;
-		const connectionId = this.getNodeParameter('connectionId', i, '') as string;
+		const connectionId = accountOf.call(this, i);
 		if (operation === 'getPostStats') {
 			const postId = required.call(this, 'postId', i);
 			return postoryApiRequest.call(this, 'GET', '/insights/post-stats', undefined, {
@@ -354,11 +361,10 @@ async function run(
 	// --------------------------------------------------------------- reply
 	if (resource === 'reply') {
 		if (operation === 'getToAnswer') {
-			const answer = await postoryApiRequest.call(this, 'GET', '/replies-to-answer', undefined, {
-				connection_id: this.getNodeParameter('connectionId', i, '') as string,
-				limit: this.getNodeParameter('limit', i) as number,
-			});
-			return (answer.items as IDataObject[]) ?? [];
+			const all = this.getNodeParameter('returnAll', i) as boolean;
+			const limit = all ? undefined : (this.getNodeParameter('limit', i) as number);
+			// Postory returns at most 10 replies a page; the cursor leads on.
+			return postoryApiRequestAllItems.call(this, '/replies-to-answer', { connection_id: accountOf.call(this, i) }, limit, 10);
 		}
 		if (operation === 'answer') {
 			const items = [{ reply_to: this.getNodeParameter('replyTo', i) as string, text: this.getNodeParameter('text', i) as string }];

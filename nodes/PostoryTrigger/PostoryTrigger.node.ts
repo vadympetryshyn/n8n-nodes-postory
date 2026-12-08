@@ -71,13 +71,6 @@ export class PostoryTrigger implements INodeType {
 				description:
 					'Only events of these accounts; empty for all. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
 			},
-			{
-				displayName:
-					'Postory sends events only to a public https address: a local n8n needs a tunnel. Each active Postory Trigger uses one of your 10 webhooks.',
-				name: 'notice',
-				type: 'notice',
-				default: '',
-			},
 		],
 	};
 

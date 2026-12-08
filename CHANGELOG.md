@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-08 — Changes asked by n8n's review
+
+- Reply → Get Many to Answer has Return All (every page, by cursor) and Limit, like the other lists.
+- Optional fields moved into Options: Account (Post → Get Many, Analytics, Reply → Get Many to Answer, Account →
+  Get Connect Link) and, in AI → Edit Video, Audio ID, Audio Mode, Audio At, Audio From and Folder. Set them again
+  in a workflow built on an earlier version.
+- The Postory Trigger's form no longer carries the public-https and webhook-limit notice; the README has it.
+
 ## 2026-12-07 — Write posts from documents
 
 - AI → Generate Post → Options → Document URLs: https links to PDF (30 pages at most), DOCX, TXT or Markdown files
