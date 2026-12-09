@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-09 — Videos with references and sound
+
+- AI → Generate Video → Options: Reference Image IDs (a character, product or logo in the clip), Reference Video IDs
+  (motion or camera to follow) and Reference Audio IDs (a voice the person speaks in, or music), each comma-separated
+  media library IDs, on Seedance models; and Sound (off: a silent clip). A model that can't take one fails the node
+  with the reason, and nothing is charged.
+
 ## 2026-12-08 — Changes asked by n8n's review
 
 - Reply → Get Many to Answer has Return All (every page, by cursor) and Limit, like the other lists.

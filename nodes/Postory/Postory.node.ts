@@ -21,6 +21,11 @@ import {
 } from './GenericFunctions';
 import { fieldProperties, operationProperties, resourceProperty } from './PostoryDescription';
 
+/** Media options only a video takes (dropped for an image). */
+const VIDEO_ONLY = ['start_image', 'sound', 'reference_images', 'reference_videos', 'reference_audio'];
+/** Media options typed as comma-separated IDs and sent as a list. */
+const ID_LISTS = ['reference_images', 'reference_videos', 'reference_audio'];
+
 function list(value: unknown): string[] {
 	return String(value ?? '')
 		.split(',')
@@ -250,9 +255,12 @@ async function run(
 			for (const [k, v] of Object.entries(options)) {
 				if (k === 'max_credits') continue;
 				if (k === 'duration' && (operation !== 'generateVideo' || !Number(v))) continue;
-				if (k === 'start_image' && operation !== 'generateVideo') continue;
+				if (VIDEO_ONLY.includes(k) && operation !== 'generateVideo') continue;
 				if (k === 'variants' && Number(v) <= 1) continue;
-				if (v !== '' && v !== undefined) body[k] = v;
+				if (ID_LISTS.includes(k)) {
+					const ids = String(v ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+					if (ids.length) body[k] = ids;
+				} else if (v !== '' && v !== undefined) body[k] = v;
 			}
 			const quote = await postoryApiRequest.call(this, 'POST', `${path}/quote`, body);
 			const price = Number(quote.price_credits ?? 0);
