@@ -35,6 +35,7 @@ node update.
 | Post | Create (draft, schedule, next free slot or publish now), Get, Get Many, Update, Schedule, Publish Now, Archive |
 | Media | Upload (a file from a previous node), Attach From URL, Save Video Frame (a still of a video into the media library) |
 | Delivery | Get Many, Get Status, Cancel, Reschedule |
+| Element | Get Many, Get, Create, Update, Delete (a character, product, place, brand, voice or text, called by @slug in AI prompts) |
 | AI | Generate Post, Generate Image, Generate Video, Get Generation, Format Text |
 | Analytics | Get Post Stats, Get Performance |
 | Reply | Get Replies to Answer, Answer |

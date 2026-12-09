@@ -12,6 +12,7 @@ export const resourceProperty: INodeProperties = {
 		{ name: 'AI', value: 'ai' },
 		{ name: 'Analytics', value: 'analytics' },
 		{ name: 'Delivery', value: 'delivery' },
+		{ name: 'Element', value: 'element' },
 		{ name: 'Media', value: 'media' },
 		{ name: 'Post', value: 'post' },
 		{ name: 'Reply', value: 'reply' },
@@ -75,6 +76,21 @@ export const operationProperties: INodeProperties[] = [
 			{ name: 'Get Many', value: 'getAll', description: 'List scheduled, failed or published deliveries', action: 'Get many deliveries' },
 			{ name: 'Get Status', value: 'getStatus', description: 'Get the publishing status of a delivery', action: 'Get a delivery status' },
 			{ name: 'Reschedule', value: 'reschedule', description: 'Move a scheduled delivery to another time', action: 'Reschedule a delivery' },
+		],
+		default: 'getAll',
+	},
+	{
+		displayName: 'Operation',
+		name: 'operation',
+		type: 'options',
+		noDataExpression: true,
+		displayOptions: { show: { resource: ['element'] } },
+		options: [
+			{ name: 'Create', value: 'create', description: 'Save an element: a text, library files or both, called by @slug in prompts', action: 'Create an element' },
+			{ name: 'Delete', value: 'delete', description: 'Delete an element for good; its files stay in the media library', action: 'Delete an element' },
+			{ name: 'Get', value: 'get', description: 'Get an element by its ID or slug', action: 'Get an element' },
+			{ name: 'Get Many', value: 'getAll', description: 'List your elements: characters, products, places, brands, voices and texts', action: 'Get many elements' },
+			{ name: 'Update', value: 'update', description: 'Change an element; only what you set changes', action: 'Update an element' },
 		],
 		default: 'getAll',
 	},
@@ -546,6 +562,7 @@ const aiFields: INodeProperties[] = [
 		options: [
 			{ displayName: 'Aspect Ratio', name: 'aspect_ratio', type: 'string', default: '', placeholder: '16:9' },
 			{ displayName: 'Attach to Post ID', name: 'post_id', type: 'string', default: '', description: 'Put the result on this post' },
+			{ displayName: 'Continue Video ID', name: 'continue_video', type: 'string', default: '', description: 'Video only: a media library asset ID of a video this clip continues from its end, one video in parts (then join them with Edit Video). It keeps that video\'s model, shape and resolution unless set; the prompt says only what happens next. Never with a start image.' },
 			{ displayName: 'Duration (Seconds)', name: 'duration', type: 'number', default: 0, description: 'Video only' },
 			{ displayName: 'Max Credits', name: 'max_credits', type: 'number', default: 0, description: 'Do not start when the price is higher (0: no cap)' },
 			{ displayName: 'Model', name: 'model', type: 'string', default: '' },
@@ -764,6 +781,86 @@ const analyticsFields: INodeProperties[] = [
 	accountField('analytics', ['getPostStats', 'getPerformance'], 'Which account; needed when you have several and no default, or for a post sent to several'),
 ];
 
+// ------------------------------------------------------------------ element
+const elementOptions = (create: boolean): INodeProperties => ({
+	displayName: 'Options',
+	name: create ? 'createElementOptions' : 'updateElementOptions',
+	type: 'collection',
+	placeholder: 'Add Option',
+	default: {},
+	displayOptions: show('element', [create ? 'create' : 'update']),
+	options: [
+		{
+			displayName: 'Asset IDs',
+			name: 'asset_ids',
+			type: 'string',
+			default: '',
+			description: 'Comma-separated media library IDs: up to 4 images or videos, or one MP3 or WAV audio of 2-15 s for a voice. On Update they replace the element’s files; empty removes them.',
+		},
+		{
+			displayName: 'Category',
+			name: 'category',
+			type: 'options',
+			options: [
+				{ name: 'Brand', value: 'brand' },
+				{ name: 'Character', value: 'character' },
+				{ name: 'Location', value: 'location' },
+				{ name: 'Other', value: 'other' },
+				{ name: 'Prop', value: 'prop' },
+				{ name: 'Voice', value: 'voice' },
+			],
+			default: 'other',
+			description: 'What it is. Required with files; videos only in Brand or Other, audio only in Voice.',
+		},
+		{
+			displayName: 'Slug',
+			name: 'slug',
+			type: 'string',
+			default: '',
+			description: 'The @slug that calls it in a prompt. Empty: made from the name.',
+		},
+		{
+			displayName: 'Text',
+			name: 'text',
+			type: 'string',
+			typeOptions: { rows: 4 },
+			default: '',
+			description: 'Words kept with it: a description, hashtags, a signature. On Update, empty clears it.',
+		},
+	],
+});
+
+const elementFields: INodeProperties[] = [
+	...returnAll('element', ['getAll']),
+	{
+		displayName: 'Element ID or Slug',
+		name: 'elementId',
+		type: 'string',
+		required: true,
+		default: '',
+		displayOptions: show('element', ['get', 'update', 'delete']),
+		description: 'The element’s ID or its slug (from Get Many)',
+	},
+	{
+		displayName: 'Name',
+		name: 'name',
+		type: 'string',
+		required: true,
+		default: '',
+		displayOptions: show('element', ['create']),
+	},
+	{
+		displayName: 'New Name',
+		name: 'newName',
+		type: 'string',
+		default: '',
+		displayOptions: show('element', ['update']),
+		description: 'Leave empty to keep the name',
+	},
+	elementOptions(true),
+	elementOptions(false),
+];
+
 // -------------------------------------------------------------------- reply
 const replyFields: INodeProperties[] = [
 	...returnAll('reply', ['getToAnswer']),
@@ -793,6 +890,7 @@ export const fieldProperties: INodeProperties[] = [
 	...postFields,
 	...mediaFields,
 	...deliveryFields,
+	...elementFields,
 	...aiFields,
 	...analyticsFields,
 	...replyFields,

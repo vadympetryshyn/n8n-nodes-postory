@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-09 — Continue a video
+
+- AI → Generate Video → Options → Continue Video ID: the new clip continues that library video from its end, so
+  one long video is made in parts and joined with Edit Video. On Seedance it extends the video itself;
+  on Veo and Grok it starts on its last frame.
+
+## 2026-12-09 — Elements
+
+- New resource Element: Get Many, Get, Create, Update and Delete the characters, products, places, brands, voices and
+  texts you keep in Postory, each called by its @slug in an AI prompt. Create and Update take a Category, Slug, Text and
+  comma-separated media library Asset IDs (a voice: one MP3 or WAV of 2-15 s).
+
 ## 2026-12-09 — Videos with references and sound
 
 - AI → Generate Video → Options: Reference Image IDs (a character, product or logo in the clip), Reference Video IDs

@@ -22,7 +22,7 @@ import {
 import { fieldProperties, operationProperties, resourceProperty } from './PostoryDescription';
 
 /** Media options only a video takes (dropped for an image). */
-const VIDEO_ONLY = ['start_image', 'sound', 'reference_images', 'reference_videos', 'reference_audio'];
+const VIDEO_ONLY = ['start_image', 'sound', 'reference_images', 'reference_videos', 'reference_audio', 'continue_video'];
 /** Media options typed as comma-separated IDs and sent as a list. */
 const ID_LISTS = ['reference_images', 'reference_videos', 'reference_audio'];
 
@@ -219,6 +219,47 @@ async function run(
 		if (operation === 'reschedule') {
 			const scheduledAt = isoTime(this.getNodeParameter('scheduledAt', i));
 			return postoryApiRequest.call(this, 'POST', `/deliveries/${id}/reschedule`, { scheduled_at: scheduledAt });
+		}
+	}
+
+	// ------------------------------------------------------------- element
+	if (resource === 'element') {
+		if (operation === 'getAll') {
+			const answer = await postoryApiRequest.call(this, 'GET', '/elements');
+			const items = (answer.items as IDataObject[]) ?? [];
+			if (this.getNodeParameter('returnAll', i)) return items;
+			return items.slice(0, this.getNodeParameter('limit', i) as number);
+		}
+		const id = () => encodeURIComponent(required.call(this, 'elementId', i));
+		if (operation === 'get') {
+			const answer = await postoryApiRequest.call(this, 'GET', `/elements/${id()}`);
+			return (answer.item as IDataObject) ?? answer;
+		}
+		if (operation === 'delete') return postoryApiRequest.call(this, 'DELETE', `/elements/${id()}`);
+		if (operation === 'create' || operation === 'update') {
+			const create = operation === 'create';
+			const options = this.getNodeParameter(create ? 'createElementOptions' : 'updateElementOptions', i, {}) as IDataObject;
+			const body: IDataObject = {};
+			const name = String(this.getNodeParameter(create ? 'name' : 'newName', i, '')).trim();
+			if (name) body.name = name;
+			for (const [k, v] of Object.entries(options)) {
+				if (k === 'asset_ids') {
+					// An empty list clears the files on Update; Create sends none.
+					const assets = list(v);
+					if (assets.length || !create) body.asset_ids = assets;
+				} else if (k === 'slug') {
+					if (String(v).trim()) body.slug = String(v).trim();
+				} else if (k === 'text') {
+					if (String(v) !== '' || !create) body.text = v;
+				} else if (v !== '' && v !== undefined) body[k] = v;
+			}
+			if (!create && !Object.keys(body).length) {
+				throw new NodeOperationError(this.getNode(), 'Set a new name or an option to change', { itemIndex: i });
+			}
+			const answer = create
+				? await postoryApiRequest.call(this, 'POST', '/elements', body, undefined, key)
+				: await postoryApiRequest.call(this, 'PATCH', `/elements/${id()}`, body);
+			return (answer.item as IDataObject) ?? answer;
 		}
 	}
 
