@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-10 — The video model cut
+
+- AI → Upscale Video: Upscaler is ByteDance Standard or Flux Upscale; ByteDance Pro is gone (a workflow still set to it
+  fails with `model_retired`, naming Flux as its replacement, and nothing is charged).
+- AI → Generate Video → Options: Reference Image, Video and Audio IDs work on any model that takes them, as many as it
+  takes (GET /v1/videos/models lists each model's limits); reference audio needs no image or video beside it. A model
+  taken off the list fails with `model_retired` and its replacement.
+
 ## 2026-12-10 — Older workflows keep their account
 
 - A workflow saved before 1.0.20 still finds its Account (and, in AI → Edit Video, Audio and Folder) set the old
