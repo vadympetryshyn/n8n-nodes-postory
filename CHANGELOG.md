@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 — Older workflows keep their account
+
+- A workflow saved before 1.0.20 still finds its Account (and, in AI → Edit Video, Audio and Folder) set the old
+  way, so it runs again without being set again in Options.
+- A Create with Publish Now that cannot go out says why each account is refused, not only "see preflight".
+
 ## 2026-12-09 — Continue a video
 
 - AI → Generate Video → Options → Continue Video ID: the new clip continues that library video from its end, so
@@ -23,8 +29,8 @@
 
 - Reply → Get Many to Answer has Return All (every page, by cursor) and Limit, like the other lists.
 - Optional fields moved into Options: Account (Post → Get Many, Analytics, Reply → Get Many to Answer, Account →
-  Get Connect Link) and, in AI → Edit Video, Audio ID, Audio Mode, Audio At, Audio From and Folder. Set them again
-  in a workflow built on an earlier version.
+  Get Connect Link) and, in AI → Edit Video, Audio ID, Audio Mode, Audio At, Audio From and Folder. Workflows built on an earlier
+  version keep working (see 2026-12-10).
 - The Postory Trigger's form no longer carries the public-https and webhook-limit notice; the README has it.
 
 ## 2026-12-07 — Write posts from documents

@@ -70,6 +70,19 @@ function apiError(this: Context, error: unknown): NodeApiError {
 		})
 		.filter((m) => m);
 	if (reasons.length) description = `${description}. ${reasons.join('; ')}`;
+	const preflight = problem.preflight as IDataObject | undefined;
+	if (preflight && typeof preflight === 'object') {
+		const lines = Array.isArray(preflight.deliveries) ? (preflight.deliveries as IDataObject[]) : [preflight];
+		const why = lines
+			.filter((line) => line.ok === false || (!line.confirmation_token && line.ok !== true))
+			.map((line) => {
+				const lineIssues = Array.isArray(line.issues) ? (line.issues as IDataObject[]) : [];
+				const text = lineIssues.map((issue) => String(issue.message ?? issue.code)).join('; ');
+				return text && line.label ? `${String(line.label)}: ${text}` : text;
+			})
+			.filter((m) => m);
+		if (why.length) description = `${description}. ${why.join(' · ')}`;
+	}
 	if (problem.hint) description = `${description}. ${String(problem.hint)}`;
 	return new NodeApiError(this.getNode(), problem as JsonObject, {
 		message,

@@ -51,7 +51,7 @@ function ids(value: unknown): string[] {
 /** The account picked under Options (empty: the default account). */
 function accountOf(this: IExecuteFunctions, i: number): string {
 	const options = this.getNodeParameter('accountOptions', i, {}) as IDataObject;
-	return String(options.connectionId ?? '');
+	return String(options.connectionId || this.getNodeParameter('connectionId', i, '') || '');
 }
 
 /** A required ID field, trimmed; an empty one (an expression that found nothing) is the user's to fix. */
@@ -326,13 +326,14 @@ async function run(
 			}
 			const body: IDataObject = { parts };
 			const editOptions = this.getNodeParameter('editOptions', i, {}) as IDataObject;
-			const folder = String(editOptions.folder ?? '').trim();
+			const legacy = (name: string): unknown => this.getNodeParameter(name, i, '');
+			const folder = String(editOptions.folder || legacy('folder') || '').trim();
 			if (folder) body.folder = folder;
-			const audioId = String(editOptions.editAudioId ?? '').trim();
+			const audioId = String(editOptions.editAudioId || legacy('editAudioId') || '').trim();
 			if (audioId) {
-				const audio: IDataObject = { audio_id: audioId, mode: editOptions.editAudioMode ?? 'replace' };
-				const at = Number(editOptions.editAudioAt ?? 0);
-				const from = Number(editOptions.editAudioStart ?? 0);
+				const audio: IDataObject = { audio_id: audioId, mode: editOptions.editAudioMode || legacy('editAudioMode') || 'replace' };
+				const at = Number(editOptions.editAudioAt || legacy('editAudioAt') || 0);
+				const from = Number(editOptions.editAudioStart || legacy('editAudioStart') || 0);
 				if (at > 0) audio.at = at;
 				if (from > 0) audio.start = from;
 				body.audio = audio;

@@ -885,7 +885,16 @@ const replyFields: INodeProperties[] = [
 	},
 ];
 
+/**
+ * Saved workflows from before 1.0.20 hold these fields at the top level; they moved into Options. Hidden, so n8n
+ * keeps their saved values and the node still reads them (accountOf, editVideo).
+ */
+const legacyFields: INodeProperties[] = [
+	'connectionId', 'folder', 'editAudioId', 'editAudioMode', 'editAudioAt', 'editAudioStart',
+].map((name) => ({ displayName: name, name, type: 'hidden', default: '' }));
+
 export const fieldProperties: INodeProperties[] = [
+	...legacyFields,
 	...accountFields,
 	...postFields,
 	...mediaFields,
