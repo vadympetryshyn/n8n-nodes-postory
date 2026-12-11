@@ -23,8 +23,10 @@ import { fieldProperties, operationProperties, resourceProperty } from './Postor
 
 /** Media options only a video takes (dropped for an image). */
 const VIDEO_ONLY = ['start_image', 'sound', 'reference_images', 'reference_videos', 'reference_audio', 'continue_video'];
+/** Media options only an image takes (dropped for a video). */
+const IMAGE_ONLY = ['images', 'example_images'];
 /** Media options typed as comma-separated IDs and sent as a list. */
-const ID_LISTS = ['reference_images', 'reference_videos', 'reference_audio'];
+const ID_LISTS = ['reference_images', 'reference_videos', 'reference_audio', 'images', 'example_images'];
 
 function list(value: unknown): string[] {
 	return String(value ?? '')
@@ -243,10 +245,13 @@ async function run(
 			const name = String(this.getNodeParameter(create ? 'name' : 'newName', i, '')).trim();
 			if (name) body.name = name;
 			for (const [k, v] of Object.entries(options)) {
-				if (k === 'asset_ids') {
-					// An empty list clears the files on Update; Create sends none.
-					const assets = list(v);
-					if (assets.length || !create) body.asset_ids = assets;
+				if (k === 'asset_ids' || k === 'locations' || k === 'characters') {
+					// An empty list clears the files or the links on Update; Create sends none.
+					const values = list(v);
+					if (values.length || !create) body[k] = values;
+				} else if (k === 'voice') {
+					// Empty on Update unlinks the character's voice.
+					if (String(v).trim() || !create) body.voice = String(v).trim();
 				} else if (k === 'slug') {
 					if (String(v).trim()) body.slug = String(v).trim();
 				} else if (k === 'text') {
@@ -297,6 +302,7 @@ async function run(
 				if (k === 'max_credits') continue;
 				if (k === 'duration' && (operation !== 'generateVideo' || !Number(v))) continue;
 				if (VIDEO_ONLY.includes(k) && operation !== 'generateVideo') continue;
+				if (IMAGE_ONLY.includes(k) && operation !== 'generateImage') continue;
 				if (k === 'variants' && Number(v) <= 1) continue;
 				if (ID_LISTS.includes(k)) {
 					const ids = String(v ?? '').split(',').map((s) => s.trim()).filter(Boolean);

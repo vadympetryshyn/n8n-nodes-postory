@@ -564,6 +564,8 @@ const aiFields: INodeProperties[] = [
 			{ displayName: 'Attach to Post ID', name: 'post_id', type: 'string', default: '', description: 'Put the result on this post' },
 			{ displayName: 'Continue Video ID', name: 'continue_video', type: 'string', default: '', description: 'Video only: a media library asset ID of a video this clip continues from its end, one video in parts (then join them with Edit Video). It keeps that video\'s model, shape and resolution unless set; the prompt says only what happens next. Never with a start image.' },
 			{ displayName: 'Duration (Seconds)', name: 'duration', type: 'number', default: 0, description: 'Video only' },
+			{ displayName: 'Example Image IDs', name: 'example_images', type: 'string', default: '', description: 'Image only: media library asset IDs (or a post\'s media IDs), comma-separated: images whose look and layout it copies, keeping none of their subject' },
+			{ displayName: 'Image IDs to Change', name: 'images', type: 'string', default: '', description: 'Image only: media library asset IDs (or a post\'s media IDs), comma-separated: the images it changes, e.g. "make it darker"; up to 3 with elements\' images' },
 			{ displayName: 'Max Credits', name: 'max_credits', type: 'number', default: 0, description: 'Do not start when the price is higher (0: no cap)' },
 			{ displayName: 'Model', name: 'model', type: 'string', default: '' },
 			{ displayName: 'Reference Audio IDs', name: 'reference_audio', type: 'string', default: '', description: 'Video only, on a model that takes reference audio: MP3 or WAV media library asset IDs, comma-separated, as many and as long as the model takes (2 s at least): a voice the person speaks in (say so in the prompt), or music it moves to. Never with a start image.' },
@@ -812,6 +814,20 @@ const elementOptions = (create: boolean): INodeProperties => ({
 			description: 'What it is. Required with files; videos only in Brand or Other, audio only in Voice.',
 		},
 		{
+			displayName: 'Characters',
+			name: 'characters',
+			type: 'string',
+			default: '',
+			description: 'A Voice or Location only: comma-separated IDs or slugs of the characters it belongs to. Replaces the list; empty on Update clears it.',
+		},
+		{
+			displayName: 'Locations',
+			name: 'locations',
+			type: 'string',
+			default: '',
+			description: 'A Character only: comma-separated IDs or slugs of its location elements, its places (never used by default). Replaces the list; empty on Update clears it.',
+		},
+		{
 			displayName: 'Slug',
 			name: 'slug',
 			type: 'string',
@@ -825,6 +841,13 @@ const elementOptions = (create: boolean): INodeProperties => ({
 			typeOptions: { rows: 4 },
 			default: '',
 			description: 'Words kept with it: a description, hashtags, a signature. On Update, empty clears it.',
+		},
+		{
+			displayName: 'Voice',
+			name: 'voice',
+			type: 'string',
+			default: '',
+			description: 'A Character only: the ID or slug of its own voice element; a video naming the character speaks in it. Empty on Update unlinks it.',
 		},
 	],
 });

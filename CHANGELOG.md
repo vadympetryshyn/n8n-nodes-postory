@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-11 — Images from your own images
+
+- AI → Generate Image → Options: Image IDs to Change (the images it changes) and Example Image IDs (images whose look
+  it copies), sent as `images` and `example_images`.
+
+## 2026-12-11 — A character's own voice and places
+
+- Element → Create / Update → Options: Voice (a character's own voice element; a video naming the character speaks
+  in it), Locations (a character's places) and Characters (on a voice or a location: whose it is). Get and Get Many
+  answer `voice`, `locations` and `characters`.
+
 ## 2026-12-10 — The video model cut
 
 - AI → Upscale Video: Upscaler is ByteDance Standard or Flux Upscale; ByteDance Pro is gone (a workflow still set to it
