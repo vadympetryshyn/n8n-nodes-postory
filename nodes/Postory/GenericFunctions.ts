@@ -23,7 +23,11 @@ export async function baseUrl(this: Context): Promise<string> {
 	return url.replace(/\/+$/, '');
 }
 
-/** A random key for Idempotency-Key: a retried n8n item never makes a second post. */
+/**
+ * A new random Idempotency-Key for each call, so it never matches a retry: a retried item is a new
+ * request. Postory's own pace guard (no second post to an account within 10 minutes, no identical
+ * text within 24 hours) is what stops a retried publish going out twice.
+ */
 export function idempotencyKey(): string {
 	const hex = '0123456789abcdef';
 	let out = 'n8n-';

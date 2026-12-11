@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-11 — Start Image ID
+
+- AI → Generate Video → Options: the first-frame option is now labelled **Start Image ID** — it takes a media library
+  asset ID (or a post's media ID), never a URL. Saved workflows keep their value.
+- README: a retried item is a new request; Postory's pace guard stops a retried publish going out twice, and a
+  retried AI step starts a new, paid generation (leave Retry On Fail off on AI steps).
+
 ## 2026-12-11 — Images from your own images
 
 - AI → Generate Image → Options: Image IDs to Change (the images it changes) and Example Image IDs (images whose look

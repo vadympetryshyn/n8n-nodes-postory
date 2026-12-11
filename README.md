@@ -46,7 +46,9 @@ node update.
   nothing goes out and the node says why. No approval step: your API key's publish permission is enough.
 - **AI** operations wait for the result up to a timeout you set; if it runs longer, the node returns the generation
   ID for **Get Generation**. Images and videos are quoted first, and **Max Credits** stops one that costs more.
-- Every write sends an `Idempotency-Key`, so a retried item does not make a second post.
+- A retried item is a new request. Postory refuses a second post to the same account within 10 minutes, or the same
+  text within 24 hours, so a retried publish does not go out twice. A retried AI step starts a new, paid generation:
+  leave **Retry On Fail** off on AI steps.
 - The node can be used as a tool by n8n's **AI Agent**.
 
 ## Postory Trigger

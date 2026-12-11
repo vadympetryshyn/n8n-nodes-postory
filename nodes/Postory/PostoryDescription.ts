@@ -573,7 +573,7 @@ const aiFields: INodeProperties[] = [
 			{ displayName: 'Reference Video IDs', name: 'reference_videos', type: 'string', default: '', description: 'Video only, on a model that takes reference videos: media library video IDs, comma-separated, as many and as long together as the model takes: motion, camera or style to follow. Never with a start image.' },
 			{ displayName: 'Resolution', name: 'resolution', type: 'string', default: '' },
 			{ displayName: 'Sound', name: 'sound', type: 'boolean', default: true, description: 'Whether the video has sound (video only)' },
-			{ displayName: 'Start Image URL', name: 'start_image', type: 'string', default: '', description: 'Video only: the first frame' },
+			{ displayName: 'Start Image ID', name: 'start_image', type: 'string', default: '', description: 'Video only: the first frame — a media library asset ID (or a post\'s media ID). Never with reference images, videos or audio.' },
 			{ displayName: 'Variants', name: 'variants', type: 'number', default: 1, typeOptions: { minValue: 1, maxValue: 4 }, description: 'Takes to compare (1-4), each priced as one; the answer lists every take in variant_ids' },
 		],
 	},
