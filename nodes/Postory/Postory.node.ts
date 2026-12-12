@@ -195,6 +195,12 @@ async function run(
 			if (String(options.folder ?? '').trim()) body.folder = String(options.folder).trim();
 			return postoryApiRequest.call(this, 'POST', '/videos/frame', body);
 		}
+		if (operation === 'saveFromUrl') {
+			const url = required.call(this, 'url', i);
+			const options = this.getNodeParameter('libraryOptions', i, {}) as IDataObject;
+			const given = Object.entries(options).filter(([, value]) => String(value ?? '').trim());
+			return postoryApiRequest.call(this, 'POST', '/media-library/from-url', { url, ...Object.fromEntries(given) });
+		}
 		const postId = required.call(this, 'postId', i);
 		const options = this.getNodeParameter('options', i, {}) as IDataObject;
 		if (operation === 'upload') {

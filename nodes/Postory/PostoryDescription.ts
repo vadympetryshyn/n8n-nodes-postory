@@ -60,6 +60,7 @@ export const operationProperties: INodeProperties[] = [
 		displayOptions: { show: { resource: ['media'] } },
 		options: [
 			{ name: 'Attach From URL', value: 'attachFromUrl', description: 'Attach an image, video or audio file from a public URL to a post', action: 'Attach media from a URL' },
+			{ name: 'Save to Library From URL', value: 'saveFromUrl', description: 'Save an image, video or audio file from a public URL to the media library, on no post', action: 'Save media from a URL to the library' },
 			{ name: 'Save Video Frame', value: 'saveVideoFrame', description: 'Save the still of a video at a moment to the media library as an image', action: 'Save a video frame' },
 			{ name: 'Upload', value: 'upload', description: 'Upload a file from the input to a post', action: 'Upload media to a post' },
 		],
@@ -411,7 +412,7 @@ const mediaFields: INodeProperties[] = [
 		type: 'string',
 		required: true,
 		default: '',
-		displayOptions: show('media', ['attachFromUrl']),
+		displayOptions: show('media', ['attachFromUrl', 'saveFromUrl']),
 	},
 	{
 		displayName: 'Options',
@@ -423,6 +424,19 @@ const mediaFields: INodeProperties[] = [
 		options: [
 			{ displayName: 'Alt Text', name: 'alt_text', type: 'string', default: '' },
 			{ displayName: 'Part', name: 'part', type: 'number', typeOptions: { minValue: 1 }, default: 1, description: 'Which post of a thread gets it' },
+		],
+	},
+	{
+		displayName: 'Options',
+		name: 'libraryOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: show('media', ['saveFromUrl']),
+		options: [
+			{ displayName: 'Alt Text', name: 'alt_text', type: 'string', default: '', description: 'Images only: what the picture shows' },
+			{ displayName: 'File Name', name: 'file_name', type: 'string', default: '', description: 'Empty: taken from the URL' },
+			{ displayName: 'Folder', name: 'folder', type: 'string', default: '', description: 'A media library folder (ID or name); empty: your default folder' },
 		],
 	},
 	{

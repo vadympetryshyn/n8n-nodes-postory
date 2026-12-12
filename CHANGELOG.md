@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-12 — Save to Library From URL
+
+- Media → Save to Library From URL: an image, video or audio file from a public URL goes straight into the media
+  library, on no post. Its `asset.asset_id` is what AI → Generate Image and Generate Video take (Start Image ID,
+  Image IDs to Change, reference files).
+
 ## 2026-12-11 — Start Image ID
 
 - AI → Generate Video → Options: the first-frame option is now labelled **Start Image ID** — it takes a media library
