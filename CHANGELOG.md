@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-12-12 — Lists instead of typed IDs
+
+- AI → Generate Post and Generate Image → Model, every Folder option and Post → Post Type are now lists read from your
+  Postory account. A value typed before, or an expression, keeps working.
+
+## 2026-12-12 — A character's props
+
+- Element → Create / Update → Options: Props (a character's clothes and things, prop elements); Characters works on a
+  prop too. Get and Get Many answer `props`.
+
+## 2026-12-12 — Times in your timezone, clearer errors, every comment
+
+- **Scheduled At** picked in n8n's date field, or a time with no offset from a sheet, is now read in the workflow's
+  timezone (Workflow settings → Timezone). It was read in the server's, usually UTC, so a post could go out hours off.
+  A time with an offset is unchanged.
+- Reply → Get Many: the comments people left under your posts, with filters for the account, days, text and unanswered.
+- Post → Create → Per-Account Texts: pick the account from the list instead of pasting its ID.
+- Post → Create with media that Postory refuses no longer leaves a draft behind on each run, and its answer has the same
+  fields as a post without media (the network on each delivery, the time, one word for a waiting delivery).
+- Errors say what to do in n8n: which accounts you can pick when none is chosen, and that a refused post is kept as a
+  draft. Reply → Answer names the right ID field.
+- Postory Trigger: post events carry `post_text`, `post_url` and, when a post fails, `failure_message`; the Slack and
+  Google Sheets template uses them.
+
 ## 2026-12-12 — Save to Library From URL
 
 - Media → Save to Library From URL: an image, video or audio file from a public URL goes straight into the media

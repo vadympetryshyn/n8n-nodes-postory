@@ -38,7 +38,7 @@ node update.
 | Element | Get Many, Get, Create, Update, Delete (a character, product, place, brand, voice or text, called by @slug in AI prompts) |
 | AI | Generate Post, Generate Image, Generate Video, Get Generation, Format Text |
 | Analytics | Get Post Stats, Get Performance |
-| Reply | Get Replies to Answer, Answer |
+| Reply | Get Many (comments under your posts), Get Many to Answer, Answer |
 
 - **Create** takes one text for every account, or a separate text per account (**Per-Account Texts**). Split a thread with a
   line of `---` between posts and turn on **Thread**.
@@ -46,6 +46,8 @@ node update.
   nothing goes out and the node says why. No approval step: your API key's publish permission is enough.
 - **AI** operations wait for the result up to a timeout you set; if it runs longer, the node returns the generation
   ID for **Get Generation**. Images and videos are quoted first, and **Max Credits** stops one that costs more.
+- **Times**: one picked in n8n or written with no offset (`2026-12-28 09:30`) is in the workflow's timezone
+  (Workflow settings → Timezone).
 - A retried item is a new request. Postory refuses a second post to the same account within 10 minutes, or the same
   text within 24 hours, so a retried publish does not go out twice. A retried AI step starts a new, paid generation:
   leave **Retry On Fail** off on AI steps.
@@ -54,7 +56,8 @@ node update.
 ## Postory Trigger
 
 Pick the events (Post Published, Post Failed, Post Scheduled, Reply Received, Import Completed) and, if you like,
-the accounts. When the workflow is activated the trigger registers a Postory webhook and removes it when the workflow
+the accounts. Post events carry the post's text (`data.post_text`), its link in Postory (`data.post_url`) and, for a
+failed post, the reason in words (`data.failure_message`). When the workflow is activated the trigger registers a Postory webhook and removes it when the workflow
 is deactivated. Each event is checked against its signature before the workflow runs.
 
 Postory delivers webhooks only to a public `https` address: a local n8n needs a tunnel (or use n8n Cloud). Each active

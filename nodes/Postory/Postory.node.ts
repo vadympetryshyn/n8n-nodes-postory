@@ -11,7 +11,12 @@ import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workf
 import {
 	getAccounts,
 	getAccountsOrDefault,
+	getAccountsOrNew,
+	getFolders,
+	getImageModels,
 	getNetworks,
+	getPostTypes,
+	getTextModels,
 	postoryApiRequest,
 	postoryApiRequestAllItems,
 	simplifyPost,
@@ -50,7 +55,7 @@ function ids(value: unknown): string[] {
 	return list(text);
 }
 
-/** The account picked under Options (empty: the default account). */
+/** The account picked under Options (empty: what the call does with none — the default account, else every account for a read). */
 function accountOf(this: IExecuteFunctions, i: number): string {
 	const options = this.getNodeParameter('accountOptions', i, {}) as IDataObject;
 	return String(options.connectionId || this.getNodeParameter('connectionId', i, '') || '');
@@ -68,9 +73,32 @@ function required(this: IExecuteFunctions, name: string, i: number): string {
 	return value;
 }
 
-function isoTime(value: unknown): string {
-	const date = new Date(String(value));
-	return Number.isNaN(date.getTime()) ? String(value) : date.toISOString();
+/** A date or time with no offset: what the n8n date picker stores (`2026-12-28T09:30:00`) and most sheets hold. */
+const WALL_CLOCK = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?$/;
+
+/** How far `zone` is ahead of UTC at `at`, in ms. */
+function zoneOffset(zone: string, at: number): number {
+	const parts = new Intl.DateTimeFormat('en-US', {
+		timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
+	}).formatToParts(at);
+	const n = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+	return Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'), n('second')) - at;
+}
+
+/** The moment in UTC. A time with no offset is the workflow's own time (Workflow settings → Timezone), as in n8n's nodes. */
+function isoTime(this: IExecuteFunctions, value: unknown): string {
+	const text = String(value ?? '').trim();
+	const wall = WALL_CLOCK.exec(text);
+	if (wall) {
+		const [year, month, day, hour, minute, second] = wall.slice(1).map((v) => Number(v ?? 0));
+		const asUtc = Date.UTC(year, month - 1, day, hour, minute, second);
+		const zone = this.getTimezone();
+		// Twice: the first guess may sit on the other side of a clock change.
+		const guess = asUtc - zoneOffset(zone, asUtc);
+		return new Date(asUtc - zoneOffset(zone, guess)).toISOString();
+	}
+	const date = new Date(text);
+	return Number.isNaN(date.getTime()) ? text : date.toISOString();
 }
 
 export class Postory implements INodeType {
@@ -91,7 +119,9 @@ export class Postory implements INodeType {
 	};
 
 	methods = {
-		loadOptions: { getAccounts, getAccountsOrDefault, getNetworks },
+		loadOptions: {
+			getAccounts, getAccountsOrDefault, getAccountsOrNew, getFolders, getImageModels, getNetworks, getPostTypes, getTextModels,
+		},
 	};
 
 	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
@@ -173,7 +203,7 @@ async function run(
 		}
 		if (operation === 'schedule') {
 			const when = this.getNodeParameter('when', i) as string;
-			const scheduledAt = when === 'next_slot' ? 'next_slot' : isoTime(this.getNodeParameter('scheduledAt', i));
+			const scheduledAt = when === 'next_slot' ? 'next_slot' : isoTime.call(this, this.getNodeParameter('scheduledAt', i));
 			const answer = await schedule.call(this, postId(), scheduledAt, i);
 			return simplify() ? simplifyPost(answer) : answer;
 		}
@@ -225,7 +255,7 @@ async function run(
 		if (operation === 'getStatus') return postoryApiRequest.call(this, 'GET', `/deliveries/${id}`);
 		if (operation === 'cancel') return postoryApiRequest.call(this, 'POST', `/deliveries/${id}/cancel`, {});
 		if (operation === 'reschedule') {
-			const scheduledAt = isoTime(this.getNodeParameter('scheduledAt', i));
+			const scheduledAt = isoTime.call(this, this.getNodeParameter('scheduledAt', i));
 			return postoryApiRequest.call(this, 'POST', `/deliveries/${id}/reschedule`, { scheduled_at: scheduledAt });
 		}
 	}
@@ -251,7 +281,7 @@ async function run(
 			const name = String(this.getNodeParameter(create ? 'name' : 'newName', i, '')).trim();
 			if (name) body.name = name;
 			for (const [k, v] of Object.entries(options)) {
-				if (k === 'asset_ids' || k === 'locations' || k === 'characters') {
+				if (k === 'asset_ids' || k === 'locations' || k === 'props' || k === 'characters') {
 					// An empty list clears the files or the links on Update; Create sends none.
 					const values = list(v);
 					if (values.length || !create) body[k] = values;
@@ -428,6 +458,17 @@ async function run(
 			// Postory returns at most 10 replies a page; the cursor leads on.
 			return postoryApiRequestAllItems.call(this, '/replies-to-answer', { connection_id: accountOf.call(this, i) }, limit, 10);
 		}
+		if (operation === 'getAll') {
+			const all = this.getNodeParameter('returnAll', i) as boolean;
+			const limit = all ? undefined : (this.getNodeParameter('limit', i) as number);
+			const filters = this.getNodeParameter('replyFilters', i, {}) as IDataObject;
+			return postoryApiRequestAllItems.call(this, '/archive/received-replies', {
+				unanswered_only: filters.unanswered_only === true,
+				connection_id: filters.connectionId,
+				days: filters.days,
+				q: filters.q,
+			}, limit);
+		}
 		if (operation === 'answer') {
 			const items = [{ reply_to: this.getNodeParameter('replyTo', i) as string, text: this.getNodeParameter('text', i) as string }];
 			// Postory prices an answer first and sends it on the token it returns.
@@ -465,6 +506,11 @@ function postBody(this: IExecuteFunctions, fields: IDataObject, i: number): IDat
 	return body;
 }
 
+/** Postory (or the node itself) said no, and nothing was done. */
+function refused(error: unknown): boolean {
+	return error instanceof NodeOperationError || /^4\d\d$/.test(String((error as { httpCode?: string }).httpCode ?? ''));
+}
+
 async function createPost(this: IExecuteFunctions, i: number): Promise<IDataObject> {
 	const mode = this.getNodeParameter('mode', i) as string;
 	const fields = this.getNodeParameter('additionalFields', i, {}) as IDataObject;
@@ -474,7 +520,7 @@ async function createPost(this: IExecuteFunctions, i: number): Promise<IDataObje
 	if (!parts.length) throw new NodeOperationError(this.getNode(), 'Text is empty', { itemIndex: i });
 	const body: IDataObject = { ...postBody.call(this, fields, i), parts };
 	if (accounts.length) body.connection_ids = accounts;
-	const scheduledAt = mode === 'schedule' ? isoTime(this.getNodeParameter('scheduledAt', i)) : undefined;
+	const scheduledAt = mode === 'schedule' ? isoTime.call(this, this.getNodeParameter('scheduledAt', i)) : undefined;
 
 	const urls = list(fields.mediaUrls);
 	const binaries = list(fields.binaryProperties);
@@ -492,20 +538,29 @@ async function createPost(this: IExecuteFunctions, i: number): Promise<IDataObje
 	const draft = await postoryApiRequest.call(this, 'POST', '/posts', { ...body, mode: 'draft' }, undefined, key);
 	const postId = String(draft.post_id);
 	const media: IDataObject[] = [];
-	for (const url of urls) {
-		media.push(await postoryApiRequest.call(this, 'POST', `/drafts/${encodeURIComponent(postId)}/media/from-url`, { url }));
-	}
-	for (const field of binaries) media.push(await uploadBinary.call(this, i, postId, field, {}));
-
-	// The answer reads like the one-call post's: mode, status and the post's links, media or not.
 	let answer: IDataObject = {};
-	if (mode === 'schedule' || mode === 'queue') {
-		const scheduled = await schedule.call(this, encodeURIComponent(postId), mode === 'queue' ? 'next_slot' : String(scheduledAt), i);
-		answer = { ...scheduled, status: scheduled.status === 'partially_scheduled' ? scheduled.status : 'scheduled' };
-	} else if (mode === 'now') {
-		answer = await publishNow.call(this, encodeURIComponent(postId), i);
+	try {
+		for (const url of urls) {
+			media.push(await postoryApiRequest.call(this, 'POST', `/drafts/${encodeURIComponent(postId)}/media/from-url`, { url }));
+		}
+		for (const field of binaries) media.push(await uploadBinary.call(this, i, postId, field, {}));
+		// The answer reads like the one-call post's: mode, status and the post's links, media or not.
+		if (mode === 'schedule' || mode === 'queue') {
+			const scheduled = await schedule.call(this, encodeURIComponent(postId), mode === 'queue' ? 'next_slot' : String(scheduledAt), i);
+			answer = { ...scheduled, status: scheduled.status === 'partially_scheduled' ? scheduled.status : 'scheduled' };
+		} else if (mode === 'now') {
+			answer = await publishNow.call(this, encodeURIComponent(postId), i);
+		}
+	} catch (error) {
+		// A refused step leaves no draft behind: an hourly workflow would add one more on each run. An unclear
+		// end (a timeout, a 5xx) keeps it: the post may have gone out.
+		if (refused(error)) {
+			await postoryApiRequest.call(this, 'DELETE', `/drafts/${encodeURIComponent(postId)}`).catch(() => undefined);
+		}
+		if (error instanceof NodeOperationError) throw new NodeOperationError(this.getNode(), error, { itemIndex: i });
+		throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i });
 	}
-	const out: IDataObject = { ...draft, ...answer, post_id: postId, mode };
+	const out: IDataObject = { ...draft, ...answer, post_id: postId, mode, ...(scheduledAt ? { scheduled_at: scheduledAt } : {}) };
 	return simplify ? { ...simplifyPost(out), media_count: media.length } : { ...out, media };
 }
 
@@ -532,7 +587,7 @@ async function schedule(this: IExecuteFunctions, postId: string, scheduledAt: st
 	const lines = answer.deliveries as IDataObject[];
 	const refused = lines.filter((line) => line.ok === false);
 	if (refused.length === lines.length) {
-		throw new NodeOperationError(this.getNode(), 'Nothing was scheduled: the post is still a draft', {
+		throw new NodeOperationError(this.getNode(), 'Nothing was scheduled', {
 			itemIndex: i,
 			description: accountReasons(refused),
 		});

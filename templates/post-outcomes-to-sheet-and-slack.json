@@ -5,7 +5,7 @@
       "parameters": {
         "width": 460,
         "height": 480,
-        "content": "## Know the moment a post goes live, or fails\n\n**Postory Trigger** fires when a post is published or fails. Each outcome is added as a row to your log sheet, and a failure also posts an alert to Slack with the account and the reason.\n\n### Setup\n1. Create a Postory API key: postory.io → Settings → API keys.\n2. Add it as a **Postory API** credential on every Postory node.\n3. Activate the workflow: Postory sends events to n8n's **public https** address (n8n Cloud, or a tunnel for local n8n).\n4. Connect Google Sheets (columns `time`, `event`, `account`, `post_id`, `link`, `failure`) and Slack, and pick the sheet and channel."
+        "content": "## Know the moment a post goes live, or fails\n\n**Postory Trigger** fires when a post is published or fails. Each outcome is added as a row to your log sheet, and a failure also posts an alert to Slack with the post, the reason and a link to it.\n\n### Setup\n1. Create a Postory API key: postory.io → Settings → API keys.\n2. Add it as a **Postory API** credential on every Postory node.\n3. Activate the workflow: Postory sends events to n8n's **public https** address (n8n Cloud, or a tunnel for local n8n).\n4. Connect Google Sheets (columns `time`, `event`, `account`, `post_id`, `text`, `link`, `failure`) and Slack, and pick the sheet and channel."
       },
       "id": "1a6a2338-e4a6-4105-b89f-d2cdbcb0c83a",
       "name": "Sticky Note",
@@ -53,8 +53,9 @@
             "event": "={{ $json.type }}",
             "account": "={{ $json.data.account.handle ?? $json.data.account.platform }}",
             "post_id": "={{ $json.data.post_id }}",
-            "link": "={{ $json.data.permalink ?? '' }}",
-            "failure": "={{ $json.data.failure_code ?? '' }}"
+            "text": "={{ $json.data.post_text ?? '' }}",
+            "link": "={{ $json.data.permalink ?? $json.data.post_url ?? '' }}",
+            "failure": "={{ $json.data.failure_message ?? $json.data.failure_code ?? '' }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -88,6 +89,15 @@
             {
               "id": "post_id",
               "displayName": "post_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "text",
+              "displayName": "text",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -165,7 +175,7 @@
           "value": "",
           "mode": "list"
         },
-        "text": "={{ ':warning: A Postory post failed on ' + ($('Post published or failed').item.json.data.account.handle ?? $('Post published or failed').item.json.data.account.platform) + ': ' + ($('Post published or failed').item.json.data.failure_code ?? 'unknown reason') + '. Open your Postory calendar to retry.' }}",
+        "text": "={{ ':warning: A Postory post failed on ' + ($('Post published or failed').item.json.data.account.handle ?? $('Post published or failed').item.json.data.account.platform) + ': ' + ($('Post published or failed').item.json.data.failure_message ?? $('Post published or failed').item.json.data.failure_code ?? 'unknown reason') + '\\n> ' + ($('Post published or failed').item.json.data.post_text ?? '').replace(/\\n/g, ' ') + '\\n' + ($('Post published or failed').item.json.data.post_url ?? 'Open your Postory calendar to retry.') }}",
         "otherOptions": {}
       },
       "id": "9fba9b35-5269-44c1-ace9-754df1a44a73",

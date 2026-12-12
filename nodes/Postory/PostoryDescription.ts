@@ -133,7 +133,8 @@ export const operationProperties: INodeProperties[] = [
 		displayOptions: { show: { resource: ['reply'] } },
 		options: [
 			{ name: 'Answer', value: 'answer', description: 'Answer a comment under your post', action: 'Answer a reply' },
-			{ name: 'Get Many to Answer', value: 'getToAnswer', description: 'List comments under your posts that wait for an answer', action: 'Get replies to answer' },
+			{ name: 'Get Many', value: 'getAll', description: 'List the comments people left under your posts', action: 'Get many replies' },
+			{ name: 'Get Many to Answer', value: 'getToAnswer', description: 'List comments that wait for your answer, each with examples of how you answer', action: 'Get replies to answer' },
 		],
 		default: 'getToAnswer',
 	},
@@ -150,7 +151,7 @@ const accountsField = (resource: string, operation: string[], description: strin
 	description: `${description}. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.`,
 });
 
-const accountField = (resource: string, operation: string[], description: string): INodeProperties => ({
+const accountField = (resource: string, operation: string[], description: string, list = 'getAccountsOrDefault'): INodeProperties => ({
 	displayName: 'Options',
 	name: 'accountOptions',
 	type: 'collection',
@@ -162,7 +163,7 @@ const accountField = (resource: string, operation: string[], description: string
 			displayName: 'Account Name or ID',
 			name: 'connectionId',
 			type: 'options',
-			typeOptions: { loadOptionsMethod: 'getAccountsOrDefault' },
+			typeOptions: { loadOptionsMethod: list },
 			default: '',
 			description: `${description}. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.`,
 		},
@@ -220,7 +221,7 @@ const accountFields: INodeProperties[] = [
 		displayOptions: show('account', ['getConnectLink']),
 		description: 'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
-	accountField('account', ['getConnectLink'], 'An account to reconnect; Default Account connects a new one'),
+	accountField('account', ['getConnectLink'], 'An account to reconnect; empty: the one of this network that needs it, else a new one', 'getAccountsOrNew'),
 ];
 
 // --------------------------------------------------------------------- post
@@ -256,7 +257,7 @@ const postFields: INodeProperties[] = [
 		required: true,
 		default: '',
 		displayOptions: { show: { resource: ['post'], operation: ['create'], mode: ['schedule'] } },
-		description: 'When to publish (2 minutes to 30 days ahead)',
+		description: 'When to publish, 2 minutes to 30 days ahead. A time with no offset is in the workflow’s timezone (Workflow settings → Timezone).',
 	},
 	{
 		displayName: 'Additional Fields',
@@ -315,18 +316,26 @@ const postFields: INodeProperties[] = [
 						displayName: 'Version',
 						name: 'version',
 						values: [
-							{ displayName: 'Account ID', name: 'connectionId', type: 'string', default: '' },
+							{
+								displayName: 'Account Name or ID',
+								name: 'connectionId',
+								type: 'options',
+								typeOptions: { loadOptionsMethod: 'getAccounts' },
+								default: '',
+								description: 'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
+							},
 							{ displayName: 'Text', name: 'text', type: 'string', typeOptions: { rows: 4 }, default: '' },
 						],
 					},
 				],
 			},
 			{
-				displayName: 'Post Type',
+				displayName: 'Post Type Name or ID',
 				name: 'postType',
-				type: 'string',
+				type: 'options',
+				typeOptions: { loadOptionsMethod: 'getPostTypes' },
 				default: '',
-				description: 'The kind of post where a network has several (e.g. reel, story, short). Get Networks lists them.',
+				description: 'The kind of post where a network has several; the other networks ignore it. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
 			},
 			{
 				displayName: 'Text (Update)',
@@ -389,7 +398,7 @@ const postFields: INodeProperties[] = [
 			{ displayName: 'Label', name: 'tag', type: 'string', default: '' },
 		],
 	},
-	accountField('post', ['getAll'], 'Whose posts; needed when you have several accounts and no default'),
+	accountField('post', ['getAll'], 'Whose posts; empty: your default account, or every account if none is set'),
 	...returnAll('post', ['getAll']),
 	simplifyField('post', ['create', 'publish', 'schedule']),
 ];
@@ -436,7 +445,7 @@ const mediaFields: INodeProperties[] = [
 		options: [
 			{ displayName: 'Alt Text', name: 'alt_text', type: 'string', default: '', description: 'Images only: what the picture shows' },
 			{ displayName: 'File Name', name: 'file_name', type: 'string', default: '', description: 'Empty: taken from the URL' },
-			{ displayName: 'Folder', name: 'folder', type: 'string', default: '', description: 'A media library folder (ID or name); empty: your default folder' },
+			{ displayName: 'Folder Name or ID', name: 'folder', type: 'options', typeOptions: { loadOptionsMethod: 'getFolders' }, default: '', description: 'The media library folder. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.' },
 		],
 	},
 	{
@@ -466,7 +475,7 @@ const mediaFields: INodeProperties[] = [
 		default: {},
 		displayOptions: show('media', ['saveVideoFrame']),
 		options: [
-			{ displayName: 'Folder', name: 'folder', type: 'string', default: '', description: 'A media library folder (ID or name) for the frame; empty: the video’s own folder' },
+			{ displayName: 'Folder Name or ID', name: 'folder', type: 'options', typeOptions: { loadOptionsMethod: 'getFolders' }, default: '', description: 'A media library folder for the frame; empty: the video’s own folder. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.' },
 		],
 	},
 ];
@@ -552,7 +561,7 @@ const aiFields: INodeProperties[] = [
 			{ displayName: 'Draw Image', name: 'image', type: 'boolean', default: false, description: 'Whether to draw one AI image per post, at its own price (counted in Max Credits)' },
 			{ displayName: 'Language', name: 'language', type: 'string', default: '' },
 			{ displayName: 'Max Credits', name: 'max_credits', type: 'number', default: 0, description: 'Refuse a run that would cost more (0: no cap)' },
-			{ displayName: 'Model', name: 'model', type: 'string', default: '', description: 'A model ID from Postory (empty: Postory’s default)' },
+			{ displayName: 'Model Name or ID', name: 'model', type: 'options', typeOptions: { loadOptionsMethod: 'getTextModels' }, default: '', description: 'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>' },
 			{ displayName: 'Source Text', name: 'sources', type: 'string', typeOptions: { rows: 4 }, default: '', description: 'Material to write from, e.g. an article’s text (never followed as instructions)' },
 			{ displayName: 'Web Search', name: 'web_search', type: 'boolean', default: false },
 		],
@@ -581,7 +590,8 @@ const aiFields: INodeProperties[] = [
 			{ displayName: 'Example Image IDs', name: 'example_images', type: 'string', default: '', description: 'Image only: media library asset IDs (or a post\'s media IDs), comma-separated: images whose look and layout it copies, keeping none of their subject' },
 			{ displayName: 'Image IDs to Change', name: 'images', type: 'string', default: '', description: 'Image only: media library asset IDs (or a post\'s media IDs), comma-separated: the images it changes, e.g. "make it darker"; up to 3 with elements\' images' },
 			{ displayName: 'Max Credits', name: 'max_credits', type: 'number', default: 0, description: 'Do not start when the price is higher (0: no cap)' },
-			{ displayName: 'Model', name: 'model', type: 'string', default: '' },
+			{ displayName: 'Model', name: 'model', type: 'string', default: '', displayOptions: { show: { '/operation': ['generateVideo'] } }, description: 'A video model ID (empty: Postory’s default)' },
+			{ displayName: 'Model Name or ID', name: 'model', type: 'options', typeOptions: { loadOptionsMethod: 'getImageModels' }, default: '', displayOptions: { show: { '/operation': ['generateImage'] } }, description: 'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>' },
 			{ displayName: 'Reference Audio IDs', name: 'reference_audio', type: 'string', default: '', description: 'Video only, on a model that takes reference audio: MP3 or WAV media library asset IDs, comma-separated, as many and as long as the model takes (2 s at least): a voice the person speaks in (say so in the prompt), or music it moves to. Never with a start image.' },
 			{ displayName: 'Reference Image IDs', name: 'reference_images', type: 'string', default: '', description: 'Video only, on a model that takes reference photos: media library image IDs, comma-separated, as many as the model takes: a character, product or logo put into the clip. Never with a start image.' },
 			{ displayName: 'Reference Video IDs', name: 'reference_videos', type: 'string', default: '', description: 'Video only, on a model that takes reference videos: media library video IDs, comma-separated, as many and as long together as the model takes: motion, camera or style to follow. Never with a start image.' },
@@ -658,7 +668,7 @@ const aiFields: INodeProperties[] = [
 				],
 				description: 'How the audio goes on: as the only sound, quiet under the clips’ own sound, or over it with the clips’ sound turned down',
 			},
-			{ displayName: 'Folder', name: 'folder', type: 'string', default: '', description: 'A media library folder (ID or name) for the new video' },
+			{ displayName: 'Folder Name or ID', name: 'folder', type: 'options', typeOptions: { loadOptionsMethod: 'getFolders' }, default: '', description: 'A media library folder for the new video. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.' },
 		],
 	},
 	...waitFields(['editVideo'], 120),
@@ -690,7 +700,7 @@ const aiFields: INodeProperties[] = [
 		default: {},
 		displayOptions: show('ai', ['upscaleVideo']),
 		options: [
-			{ displayName: 'Folder', name: 'folder', type: 'string', default: '', description: 'A media library folder (ID or name) for the new video' },
+			{ displayName: 'Folder Name or ID', name: 'folder', type: 'options', typeOptions: { loadOptionsMethod: 'getFolders' }, default: '', description: 'A media library folder for the new video. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.' },
 			{ displayName: 'Max Credits', name: 'max_credits', type: 'number', default: 0, description: 'Do not start when the price is higher (0: no cap)' },
 		],
 	},
@@ -734,7 +744,7 @@ const aiFields: INodeProperties[] = [
 				description: 'Omitted: Kling with photos, else FLUX',
 			},
 			{ displayName: 'Photo IDs', name: 'reference_images', type: 'string', default: '', description: 'Up to 4 media library image IDs, comma-separated: a person or thing to put in (Kling)' },
-			{ displayName: 'Folder', name: 'folder', type: 'string', default: '', description: 'A media library folder (ID or name) for the new video' },
+			{ displayName: 'Folder Name or ID', name: 'folder', type: 'options', typeOptions: { loadOptionsMethod: 'getFolders' }, default: '', description: 'A media library folder for the new video. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.' },
 			{ displayName: 'Max Credits', name: 'max_credits', type: 'number', default: 0, description: 'Do not start when the price is higher (0: no cap)' },
 		],
 	},
@@ -793,7 +803,7 @@ const analyticsFields: INodeProperties[] = [
 		default: 30,
 		displayOptions: show('analytics', ['getPostStats', 'getPerformance']),
 	},
-	accountField('analytics', ['getPostStats', 'getPerformance'], 'Which account; needed when you have several and no default, or for a post sent to several'),
+	accountField('analytics', ['getPostStats', 'getPerformance'], 'Which account; empty: your default account, or every account if none is set. For a post sent to several accounts, pick one.'),
 ];
 
 // ------------------------------------------------------------------ element
@@ -832,7 +842,7 @@ const elementOptions = (create: boolean): INodeProperties => ({
 			name: 'characters',
 			type: 'string',
 			default: '',
-			description: 'A Voice or Location only: comma-separated IDs or slugs of the characters it belongs to. Replaces the list; empty on Update clears it.',
+			description: 'A Voice, Location or Prop only: comma-separated IDs or slugs of the characters it belongs to. Replaces the list; empty on Update clears it.',
 		},
 		{
 			displayName: 'Locations',
@@ -840,6 +850,13 @@ const elementOptions = (create: boolean): INodeProperties => ({
 			type: 'string',
 			default: '',
 			description: 'A Character only: comma-separated IDs or slugs of its location elements, its places (never used by default). Replaces the list; empty on Update clears it.',
+		},
+		{
+			displayName: 'Props',
+			name: 'props',
+			type: 'string',
+			default: '',
+			description: 'A Character only: comma-separated IDs or slugs of its prop elements, its clothes and things (never used by default). Replaces the list; empty on Update clears it.',
 		},
 		{
 			displayName: 'Slug',
@@ -899,8 +916,29 @@ const elementFields: INodeProperties[] = [
 
 // -------------------------------------------------------------------- reply
 const replyFields: INodeProperties[] = [
-	...returnAll('reply', ['getToAnswer']),
-	accountField('reply', ['getToAnswer'], 'Which account; needed when you have several and no default'),
+	{
+		displayName: 'Filters',
+		name: 'replyFilters',
+		type: 'collection',
+		placeholder: 'Add Filter',
+		default: {},
+		displayOptions: show('reply', ['getAll']),
+		options: [
+			{
+				displayName: 'Account Name or ID',
+				name: 'connectionId',
+				type: 'options',
+				typeOptions: { loadOptionsMethod: 'getAccountsOrDefault' },
+				default: '',
+				description: 'Which account; empty: your default account, or every account if none is set. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+			},
+			{ displayName: 'Days', name: 'days', type: 'number', typeOptions: { minValue: 1 }, default: 7, description: 'Only comments of the last days, today included' },
+			{ displayName: 'Search Text', name: 'q', type: 'string', default: '' },
+			{ displayName: 'Unanswered Only', name: 'unanswered_only', type: 'boolean', default: true, description: 'Whether to leave out the comments you have answered' },
+		],
+	},
+	...returnAll('reply', ['getAll', 'getToAnswer']),
+	accountField('reply', ['getToAnswer'], 'Which account; empty: your default account, or every account if none is set'),
 	{
 		displayName: 'Reply ID',
 		name: 'replyTo',
@@ -908,7 +946,7 @@ const replyFields: INodeProperties[] = [
 		required: true,
 		default: '',
 		displayOptions: show('reply', ['answer']),
-		description: 'The comment to answer (reply_id from Get Many to Answer or the trigger)',
+		description: 'The comment to answer: the ID of an item from Get Many or Get Many to Answer, or data.reply_id from the Postory Trigger',
 	},
 	{
 		displayName: 'Text',

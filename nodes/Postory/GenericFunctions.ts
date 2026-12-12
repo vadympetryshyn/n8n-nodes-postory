@@ -54,7 +54,7 @@ function apiError(this: Context, error: unknown): NodeApiError {
 	const problem = problemOf(error);
 	if (!problem) return new NodeApiError(this.getNode(), error as JsonObject);
 	const code = String(problem.code ?? '');
-	const message = String(problem.message ?? problem.title ?? 'Postory refused the request');
+	let message = String(problem.message ?? problem.title ?? 'Postory refused the request');
 	let description = `Postory code: ${code || 'unknown'}`;
 	if (code === 'credit_limit' && problem.buy_url) {
 		description = `Not enough Postory credits (needed ${problem.credits_needed ?? '?'}, available ${
@@ -86,6 +86,23 @@ function apiError(this: Context, error: unknown): NodeApiError {
 			})
 			.filter((m) => m);
 		if (why.length) description = `${description}. ${why.join(' · ')}`;
+	}
+	// These two speak to an API caller (a field to pass, an object to read); here a person reads them in n8n.
+	const savedAs = typeof problem.post_id === 'string' ? problem.post_id : undefined;
+	if (code === 'account_choice_required') {
+		message = 'Pick an account: you have several connected and no default one';
+		const labels = (Array.isArray(problem.accounts) ? (problem.accounts as IDataObject[]) : [])
+			.map((account) => String(account.label ?? account.handle ?? account.connection_id))
+			.join(', ');
+		return new NodeApiError(this.getNode(), problem as JsonObject, {
+			message,
+			description: `Choose it in this step${labels ? ` (${labels})` : ''}, or set a default account in Postory → Channels`,
+			httpCode: String(problem.status ?? ''),
+		});
+	}
+	if (code === 'preflight_failed') {
+		message = 'Nothing went out: the post cannot be published or scheduled as it is';
+		description = `${description.replace(/\.$/, '')}. The post is saved as a draft in Postory${savedAs ? `: ${savedAs}` : ''}`;
 	}
 	if (problem.hint) description = `${description}. ${String(problem.hint)}`;
 	return new NodeApiError(this.getNode(), problem as JsonObject, {
@@ -184,9 +201,14 @@ export async function getAccounts(this: ILoadOptionsFunctions): Promise<INodePro
 	}));
 }
 
-/** The same list headed by "Default Account" (empty), for fields that may stay unset. */
+/** The same list headed by the default account (empty), for reads: with none named and no default set, Postory reads every account. */
 export async function getAccountsOrDefault(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
-	return [{ name: 'Default Account', value: '' }, ...(await getAccounts.call(this))];
+	return [{ name: 'Default Account (Every Account if None Is Set)', value: '' }, ...(await getAccounts.call(this))];
+}
+
+/** The same list headed by "New Account" (empty), for Get Connect Link: it reconnects an expired one of that network first. */
+export async function getAccountsOrNew(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+	return [{ name: 'New Account (or the Expired One)', value: '' }, ...(await getAccounts.call(this))];
 }
 
 export async function getNetworks(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
@@ -197,10 +219,59 @@ export async function getNetworks(this: ILoadOptionsFunctions): Promise<INodePro
 	}));
 }
 
+const DEFAULT_CHOICE = { name: 'Default', value: '' };
+
+/** The text models Generate Post writes with. */
+export async function getTextModels(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+	const answer = await postoryApiRequest.call(this, 'GET', '/generation-options');
+	return [DEFAULT_CHOICE, ...((answer.models as IDataObject[]) ?? []).map((m) => ({ name: String(m.name ?? m.slug), value: String(m.slug) }))];
+}
+
+/** The models Generate Image draws with. */
+export async function getImageModels(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+	const answer = await postoryApiRequest.call(this, 'GET', '/generation-options');
+	const models = ((answer.image as IDataObject | null)?.models as IDataObject[]) ?? [];
+	return [DEFAULT_CHOICE, ...models.map((m) => ({ name: String(m.name ?? m.id), value: String(m.id) }))];
+}
+
+/** The media library's folders. */
+export async function getFolders(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+	const answer = await postoryApiRequest.call(this, 'GET', '/media-library', undefined, { limit: 1 });
+	return [DEFAULT_CHOICE, ...((answer.folders as IDataObject[]) ?? []).map((f) => ({ name: String(f.name), value: String(f.id ?? f.folder_id) }))];
+}
+
+/** Every kind of post an account chooses from, with the networks that offer it. */
+export async function getPostTypes(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+	const answer = await postoryApiRequest.call(this, 'GET', '/networks');
+	const takers = new Map<string, string[]>();
+	for (const n of (answer.networks as IDataObject[]) ?? []) {
+		const kinds = (n.post_types as IDataObject[]) ?? [];
+		if (kinds.length < 2) continue; // nothing to choose there
+		for (const kind of kinds) takers.set(String(kind.id), [...(takers.get(String(kind.id)) ?? []), String(n.label ?? n.network)]);
+	}
+	return [DEFAULT_CHOICE, ...[...takers].map(([kind, on]) => ({ name: `${kind[0].toUpperCase()}${kind.slice(1).replace(/_/g, ' ')} (${on.join(', ')})`, value: kind }))];
+}
+
 /** Text with blank-line-separated parts → `[{text}]`, one part per thread post. */
 export function toParts(text: string, splitThread: boolean): IDataObject[] {
 	const parts = splitThread ? text.split(/\n\s*---\s*\n/) : [text];
 	return parts.map((t) => t.trim()).filter((t) => t.length > 0).map((t) => ({ text: t }));
+}
+
+/** A delivery waiting for its time: `pending` in one answer, `scheduled` in another — one word here. */
+function waiting(status: unknown): unknown {
+	return status === 'pending' ? 'scheduled' : status;
+}
+
+/** The network of a delivery line; a line without it takes it from the post's accounts. */
+function platformOf(answer: IDataObject, line: IDataObject): unknown {
+	const own = (line.account as IDataObject | undefined)?.platform ?? line.platform;
+	if (own) return own;
+	const draft = answer.draft as IDataObject | undefined;
+	const accounts = [answer.accounts, draft?.accounts, draft?.targets, draft ? [draft] : []].flatMap((list) =>
+		Array.isArray(list) ? (list as IDataObject[]) : [],
+	);
+	return accounts.find((account) => account.platform && account.connection_id === line.connection_id)?.platform;
 }
 
 /** The fields most workflows read, for the Simplify switch. */
@@ -231,9 +302,9 @@ export function simplifyPost(answer: IDataObject): IDataObject {
 	if (Array.isArray(rows) && rows.length) {
 		out.deliveries = rows.map((d) => ({
 			id: d.scheduled_post_id ?? d.id ?? d.task_id,
-			status: d.status,
-			scheduled_at: d.scheduled_at,
-			platform: (d.account as IDataObject | undefined)?.platform ?? d.platform,
+			status: waiting(d.status),
+			scheduled_at: d.scheduled_at ?? answer.scheduled_at,
+			platform: platformOf(answer, d),
 			connection_id: d.connection_id,
 			permalink: d.permalink,
 			...(d.error ? { error: (d.error as IDataObject).message } : {}),
@@ -243,11 +314,15 @@ export function simplifyPost(answer: IDataObject): IDataObject {
 		out.deliveries = [
 			{
 				id: out.scheduled_post_id,
-				status: answer.status,
+				status: waiting(answer.status),
 				scheduled_at: answer.scheduled_at,
+				platform: platformOf(answer, answer),
 				connection_id: answer.connection_id,
 			},
 		];
 	}
+	// One time for the whole post: said once at the top, whichever way the post was made.
+	const times = [...new Set(((out.deliveries as IDataObject[]) ?? []).map((d) => d.scheduled_at).filter(Boolean))];
+	if (!out.scheduled_at && times.length === 1) out.scheduled_at = times[0] as string;
 	return out;
 }
