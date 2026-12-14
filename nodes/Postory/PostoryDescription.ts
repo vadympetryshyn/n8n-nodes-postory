@@ -234,7 +234,7 @@ const postFields: INodeProperties[] = [
 		options: [
 			{ name: 'Draft', value: 'draft', description: 'Save it; nothing goes out' },
 			{ name: 'Next Free Slot', value: 'queue', description: 'Schedule it at the account’s next free posting slot' },
-			{ name: 'Publish Now', value: 'now', description: 'Publish it right away (3 credits per account)' },
+			{ name: 'Publish Now', value: 'now', description: 'Publish it right away' },
 			{ name: 'Schedule', value: 'schedule', description: 'Schedule it at a time' },
 		],
 		default: 'draft',

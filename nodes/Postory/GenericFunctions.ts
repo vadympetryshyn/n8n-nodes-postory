@@ -59,7 +59,11 @@ function apiError(this: Context, error: unknown): NodeApiError {
 	if (code === 'credit_limit' && problem.buy_url) {
 		description = `Not enough Postory credits (needed ${problem.credits_needed ?? '?'}, available ${
 			problem.credits_available ?? '?'
-		}). Buy credits: ${problem.buy_url}`;
+		}). Your plan and credits: ${problem.buy_url}`;
+	} else if (code === 'trial_limit' && problem.buy_url) {
+		description = `Your free trial does not include more of this. Start your plan: ${problem.buy_url}`;
+	} else if (code === 'plan_limit' && problem.buy_url) {
+		description = `Your Postory plan does not include this. A bigger plan does: ${problem.buy_url}`;
 	} else if (problem.next_allowed_at) {
 		description = `${description}. Next allowed at ${problem.next_allowed_at}`;
 	} else if (code === 'rate_limited') {

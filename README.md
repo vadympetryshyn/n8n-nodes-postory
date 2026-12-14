@@ -21,8 +21,8 @@ In n8n open **Settings → Community nodes → Install** and enter `n8n-nodes-po
 2. Open **Settings → API keys** and create a key (it starts with `pst_`).
 3. In n8n create a **Postory API** credential and paste the key. Leave **Base URL** as `https://postory.io`.
 
-Publishing through the API uses your Postory plan and credits; paid AI work (posts, images, videos) is charged in
-credits at the same prices as in the app.
+Publishing through the API uses your Postory plan: posts are included, on X up to 300 a month (then 3 credits each, and 20
+more for a link). An older account without a plan pays 3 credits a post. AI work (posts, images, videos) is charged in credits at the same prices as in the app.
 
 ## Operations
 
@@ -84,7 +84,7 @@ Ready-made templates in [`templates/`](templates/) (import the JSON into n8n, th
 
 ## Notes
 
-- Errors carry Postory's code: out of credits (with a link to buy more), posting too often (with the next allowed
+- Errors carry Postory's code: out of credits or past the free trial's limits (with a link to your plan), posting too often (with the next allowed
   time) and rate limits are explained in the error message.
 - The API reference is at [postory.io/docs/api](https://postory.io/docs/api).
 
