@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-14 — Longer videos in 1080p
+
+- AI → Upscale Video takes a video longer than one upscaler makes at once (up to 180 s with ByteDance Standard, 120 s
+  with Flux): it is split, made in parts and joined back into one video. The quote's `parts` and `split_note` say so.
+- AI → Edit Video: a cut falls within half a second of the second asked.
+
 ## 2026-12-12 — Lists instead of typed IDs
 
 - AI → Generate Post and Generate Image → Model, every Folder option and Post → Post Type are now lists read from your

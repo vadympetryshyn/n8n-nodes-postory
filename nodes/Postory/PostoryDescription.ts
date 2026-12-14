@@ -103,13 +103,13 @@ export const operationProperties: INodeProperties[] = [
 		displayOptions: { show: { resource: ['ai'] } },
 		options: [
 			{ name: 'Change Video', value: 'changeVideo', description: 'Change something inside a video, its motion and sound kept (paid, priced before it starts)', action: 'Change a video' },
-			{ name: 'Edit Video', value: 'editVideo', description: 'Join, trim, cut or replace part of library videos into one new video, or put music or a voice-over on it (free, the picture never re-encoded)', action: 'Edit a video' },
+			{ name: 'Edit Video', value: 'editVideo', description: 'Join, trim, cut or replace part of library videos into one new video, or put music or a voice-over on it (free)', action: 'Edit a video' },
 			{ name: 'Format Text', value: 'format', description: 'Fix and lay out a text by its format rules (3 credits when it changes something)', action: 'Format a text' },
 			{ name: 'Generate Image', value: 'generateImage', description: 'Make an AI image (paid, priced before it starts)', action: 'Generate an image' },
 			{ name: 'Generate Post', value: 'generatePost', description: 'Have Postory AI write posts, saved as drafts (paid)', action: 'Generate a post' },
 			{ name: 'Generate Video', value: 'generateVideo', description: 'Make an AI video (paid, priced before it starts)', action: 'Generate a video' },
 			{ name: 'Get Generation', value: 'getGeneration', description: 'Get the result of a post, image or video generation', action: 'Get a generation' },
-			{ name: 'Upscale Video', value: 'upscaleVideo', description: 'Recreate a video below 1080p in 1080p (paid, priced before it starts)', action: 'Upscale a video' },
+			{ name: 'Upscale Video', value: 'upscaleVideo', description: 'Recreate a video below 1080p in 1080p (paid, priced before it starts); a long one is split, made in parts and joined back', action: 'Upscale a video' },
 		],
 		default: 'generatePost',
 	},
@@ -612,7 +612,7 @@ const aiFields: INodeProperties[] = [
 		required: true,
 		default: {},
 		displayOptions: show('ai', ['editVideo']),
-		description: 'The new video’s parts, in order: two or more whole videos to join, or one video with a start or end to trim. A start moves to the nearest key frame; videos must share frame size and sound format.',
+		description: 'The new video’s parts, in order: two or more whole videos to join, or one video with a start or end to trim. A cut falls within half a second of the second asked; videos must share frame size and sound format.',
 		options: [
 			{
 				displayName: 'Part',
