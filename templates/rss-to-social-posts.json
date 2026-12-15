@@ -3,33 +3,65 @@
   "nodes": [
     {
       "id": "s1",
-      "name": "Sticky Note",
+      "name": "Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -460,
-        -260
+        -520,
+        -300
       ],
       "parameters": {
         "width": 420,
-        "height": 520,
-        "content": "## Turn every new blog post into social posts\n\nWhen your RSS feed gets a new item, **Postory AI** writes a post for each of your connected social accounts, saves them as drafts, and puts each one in that account's **next free posting slot**.\n\n### Setup\n1. Create a Postory API key: postory.io → Settings → API keys.\n2. Add it as a **Postory API** credential.\n3. Put your feed URL in **New article**.\n4. Pick your accounts in **Write posts** (left empty, Postory uses your default account).\n\nEvery post shows on your Postory calendar, where you can edit it before it goes out.\n\nCosts: post writing is charged in Postory credits."
+        "height": 640,
+        "content": "## Turn every new blog post into social posts\n\nWhen your RSS feed gets a new item, **Postory AI** writes a post for each of your connected social accounts, saves them as drafts, and (if you want) puts each one in that account's **next free posting slot**.\n\n### Setup\n1. Create a Postory API key: postory.io → Settings → API keys.\n2. Add it as a **Postory API** credential.\n3. Put your feed URL in **New article**.\n4. In **Settings** write the tone you want and choose whether posts are queued or stay drafts.\n5. Pick your accounts in **Write posts**. Left empty, Postory uses your default account; if you have several accounts and no default, pick them there.\n\nEvery post shows on your Postory calendar, where you can edit it before it goes out.\n\nCosts: post writing is charged in Postory credits."
       }
     },
     {
       "id": "s2",
-      "name": "Sticky Note1",
+      "name": "Step 1 note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        340,
-        -180
+        -40,
+        -200
       ],
       "parameters": {
-        "color": 5,
-        "width": 300,
-        "height": 200,
-        "content": "### Want to review first?\nDelete **Queue each post** and the posts stay as drafts in Postory."
+        "width": 440,
+        "height": 360,
+        "content": "### 1. Read the feed and set your rules\n**New article** checks the feed every hour. **Settings** holds the two values you will want to change: the tone of the posts, and whether they are queued or stay drafts for review.",
+        "color": 5
+      }
+    },
+    {
+      "id": "s3",
+      "name": "Step 2 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        440,
+        -200
+      ],
+      "parameters": {
+        "width": 440,
+        "height": 360,
+        "content": "### 2. Write the posts\n**Write posts** asks Postory AI for one post per connected account, using the article's title, link and text. **One item per post** turns the list of drafts into separate items.",
+        "color": 4
+      }
+    },
+    {
+      "id": "s4",
+      "name": "Step 3 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        920,
+        -200
+      ],
+      "parameters": {
+        "width": 440,
+        "height": 360,
+        "content": "### 3. Queue them\n**Queue now?** checks your setting. When it is on, **Queue each post** puts every draft in its account's next free posting slot. When it is off, the posts stay as drafts in your Postory calendar.",
+        "color": 6
       }
     },
     {
@@ -53,18 +85,48 @@
       }
     },
     {
-      "id": "n2",
-      "name": "Write posts",
-      "type": "n8n-nodes-postory.postory",
-      "typeVersion": 1,
+      "id": "n5",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
       "position": [
         220,
         0
       ],
       "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "postStyle",
+              "value": "Friendly and concrete, two short sentences, no hashtags.",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "queuePosts",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "n2",
+      "name": "Write posts",
+      "type": "n8n-nodes-postory.postory",
+      "typeVersion": 1,
+      "position": [
+        460,
+        0
+      ],
+      "parameters": {
         "resource": "ai",
         "operation": "generatePost",
-        "request": "={{ 'Write a post that shares this article and makes people want to read it: ' + $json.title + ' ' + $json.link }}",
+        "request": "={{ 'Write a post that shares this article and makes people want to read it. Style: ' + $json.postStyle + ' Article: ' + $json.title + ' ' + $json.link }}",
         "postOptions": {
           "sources": "={{ $json.contentSnippet || $json.content || $json.title }}"
         },
@@ -84,11 +146,45 @@
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
       "position": [
-        440,
+        680,
         0
       ],
       "parameters": {
         "fieldToSplitOut": "drafts",
+        "options": {}
+      }
+    },
+    {
+      "id": "n6",
+      "name": "Queue now?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        900,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $('Settings').first().json.queuePosts }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
         "options": {}
       }
     },
@@ -98,8 +194,8 @@
       "type": "n8n-nodes-postory.postory",
       "typeVersion": 1,
       "position": [
-        660,
-        0
+        1140,
+        -60
       ],
       "parameters": {
         "resource": "post",
@@ -117,6 +213,17 @@
   ],
   "connections": {
     "New article": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
       "main": [
         [
           {
@@ -142,11 +249,23 @@
       "main": [
         [
           {
-            "node": "Queue each post",
+            "node": "Queue now?",
             "type": "main",
             "index": 0
           }
         ]
+      ]
+    },
+    "Queue now?": {
+      "main": [
+        [
+          {
+            "node": "Queue each post",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
       ]
     }
   },
