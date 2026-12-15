@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 — Errors reach the error output
+
+- With On Error set to *Continue (using error output)*, a refused call now goes to the node's error output instead of
+  the success one. The reason Postory gives is in `details` (was `description`).
+
 ## 2026-12-14 — Longer videos in 1080p
 
 - AI → Upscale Video takes a video longer than one upscaler makes at once (up to 180 s with ByteDance Standard, 120 s

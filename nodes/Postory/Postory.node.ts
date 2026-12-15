@@ -139,7 +139,8 @@ export class Postory implements INodeType {
 			} catch (error) {
 				if (this.continueOnFail()) {
 					const description = (error as { description?: string }).description;
-					returnData.push({ json: { error: (error as Error).message, ...(description ? { description } : {}) }, pairedItem: { item: i } });
+					// Only error/message/details keys let n8n route the item to the error output (On Error: Continue (using error output)).
+					returnData.push({ json: { error: (error as Error).message, ...(description ? { details: description } : {}) }, pairedItem: { item: i } });
 					continue;
 				}
 				// Re-wrapping hands back an error already wrapped by the request helper.

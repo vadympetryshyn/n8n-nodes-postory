@@ -1,0 +1,839 @@
+{
+  "name": "Curate RSS articles with AI and approve Postory social posts in Telegram",
+  "nodes": [
+    {
+      "id": "s0",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        -420
+      ],
+      "parameters": {
+        "width": 520,
+        "height": 900,
+        "content": "## Curate your RSS feeds into approved social posts\n\nNot every new article deserves a post. This workflow reads each new item of your feed, skips the ones it has already seen, reads the full article, and lets an AI model score how well it fits your audience. Only the articles above your bar go on: **Postory AI** writes a post for each of your connected social accounts (X, Threads, LinkedIn, Bluesky, Instagram, Facebook, Mastodon and more), you approve or decline them with one tap in **Telegram**, approved posts go into each account's next free posting slot, declined ones are archived, and every decision is logged to **Google Sheets**.\n\n### Setup\n1. Create a Postory API key (postory.io → Settings → API keys, with *Publish & schedule*) and add it as a **Postory API** credential.\n2. Add an **OpenAI** credential (any OpenAI-compatible model works).\n3. Add a **Telegram** bot credential and write your chat ID in **Settings**.\n4. Make a Google Sheet with the columns *date, article, link, score, reason, account, decision, post* and pick it in **Log decision**.\n5. Put your feed URL in **New article**, and your audience, tone and minimum score in **Settings**.\n6. Pick your accounts in **Write posts** (left empty, Postory uses your default account).\n\n### Costs\nThe scoring call uses your OpenAI key. Post writing is charged in Postory credits, only for articles that pass the score."
+      }
+    },
+    {
+      "id": "s1",
+      "name": "Step 1 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -320
+      ],
+      "parameters": {
+        "width": 660,
+        "height": 420,
+        "content": "### 1. New articles only\n**New article** checks the feed every hour. **Settings** holds what you will tune: your audience, the tone, the minimum score and your Telegram chat. **Skip seen articles** drops any link this workflow has handled before, so a feed that re-publishes old items never makes duplicate posts.",
+        "color": 5
+      }
+    },
+    {
+      "id": "s2",
+      "name": "Step 2 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        500,
+        -320
+      ],
+      "parameters": {
+        "width": 880,
+        "height": 420,
+        "content": "### 2. Read and judge\n**Fetch article** downloads the page and **Extract text** keeps its readable text (if a site blocks it, the feed's summary is used). **Score article** asks the AI model for a 0–10 fit score, a one-line reason and the angle a post should take. **Worth a post?** lets through only articles at or above your minimum score.",
+        "color": 4
+      }
+    },
+    {
+      "id": "s3",
+      "name": "Step 3 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1420,
+        -320
+      ],
+      "parameters": {
+        "width": 720,
+        "height": 640,
+        "content": "### 3. Write with Postory\n**Write posts** has Postory AI write one post per connected account from the article and the chosen angle, each fitted to its network's length and style, and saves them as drafts on your Postory calendar. **Posts written?** checks that drafts came back: if Postory refused (no credits, no account picked), **Tell me it failed** sends you its reason in Telegram and nothing else runs.",
+        "color": 6
+      }
+    },
+    {
+      "id": "s4",
+      "name": "Step 4 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2180,
+        -320
+      ],
+      "parameters": {
+        "width": 1200,
+        "height": 460,
+        "content": "### 4. Approve, queue and log\n**Ask me in Telegram** sends the posts with Approve / Decline buttons and waits. **One row per post** turns the drafts into one item each, then **Approved?** queues each into its account's next free slot (**Queue post**) or moves it to the archive (**Archive post**). **Log decision** writes one row per post to your sheet.",
+        "color": 3
+      }
+    },
+    {
+      "id": "n1",
+      "name": "New article",
+      "type": "n8n-nodes-base.rssFeedReadTrigger",
+      "typeVersion": 1,
+      "position": [
+        -140,
+        0
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "feedUrl": "https://example.com/feed.xml"
+      }
+    },
+    {
+      "id": "n2",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        80,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "audience",
+              "value": "Founders and marketers of small online businesses",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "tone",
+              "value": "Friendly and concrete, short sentences, no hashtags",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "minScore",
+              "value": 7,
+              "type": "number"
+            },
+            {
+              "id": "a4",
+              "name": "telegramChatId",
+              "value": "YOUR_TELEGRAM_CHAT_ID",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "n3",
+      "name": "Skip seen articles",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        300,
+        0
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ $json.link }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "n4",
+      "name": "Fetch article",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        0
+      ],
+      "parameters": {
+        "url": "={{ $json.link }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "html"
+            }
+          },
+          "timeout": 20000
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n5",
+      "name": "Extract text",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "dataPropertyName": "html",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "articleText",
+              "cssSelector": "body",
+              "skipSelectors": "script, style, nav, header, footer, aside, form, noscript"
+            }
+          ]
+        },
+        "options": {
+          "trimValues": true,
+          "cleanUpText": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n6",
+      "name": "Score article",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1000,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "={{ 'You choose which articles are worth a social post for this audience: ' + $('Settings').item.json.audience + '.\\n\\nScore the article from 0 (useless for them) to 10 (they would share it). Give a one-line reason, and the angle a post should take: the one point or takeaway that would make them stop and read.\\n\\nTitle: ' + $('Skip seen articles').item.json.title + '\\n\\nArticle:\\n' + String($json.articleText || $('Skip seen articles').item.json.contentSnippet || '').slice(0, 6000) }}"
+      }
+    },
+    {
+      "id": "n7",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        940,
+        220
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      }
+    },
+    {
+      "id": "n8",
+      "name": "Score format",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        220
+      ],
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"score\": 8,\n  \"reason\": \"A concrete how-to our audience asks about\",\n  \"angle\": \"Three steps that cut posting time in half\"\n}"
+      }
+    },
+    {
+      "id": "n9",
+      "name": "Worth a post?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1240,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.output.score }}",
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              },
+              "rightValue": "={{ $('Settings').item.json.minScore }}"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n10",
+      "name": "Write posts",
+      "type": "n8n-nodes-postory.postory",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        -20
+      ],
+      "parameters": {
+        "resource": "ai",
+        "operation": "generatePost",
+        "request": "={{ 'Write a post that shares this article. Lead with this angle: ' + $json.output.angle + '. Audience: ' + $('Settings').item.json.audience + '. Tone: ' + $('Settings').item.json.tone + '. End with the link: ' + $('Skip seen articles').item.json.link }}",
+        "postOptions": {
+          "sources": "={{ String($('Extract text').item.json.articleText || $('Skip seen articles').item.json.contentSnippet || $('Skip seen articles').item.json.title).slice(0, 12000) }}",
+          "max_credits": 40
+        },
+        "wait": true,
+        "timeout": 240
+      },
+      "credentials": {
+        "postoryApi": {
+          "id": "",
+          "name": "Postory account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "n19",
+      "name": "Posts written?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1740,
+        -20
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c3",
+              "leftValue": "={{ ($json.drafts ?? []).length }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n11",
+      "name": "Tell me it failed",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2000,
+        200
+      ],
+      "parameters": {
+        "chatId": "={{ $('Settings').item.json.telegramChatId }}",
+        "text": "={{ 'Postory could not write posts for: ' + $('Skip seen articles').item.json.title + '\\n' + ($json.error ?? 'unknown error') + ($json.details ? '\\n' + $json.details : ($json.description ? '\\n' + $json.description : '')) }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "n12",
+      "name": "Ask me in Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2000,
+        -60
+      ],
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Settings').item.json.telegramChatId }}",
+        "message": "={{ 'New article (score ' + $('Score article').item.json.output.score + '/10): ' + $('Skip seen articles').item.json.title + '\\nWhy: ' + $('Score article').item.json.output.reason + '\\n\\n' + ($json.drafts ?? []).map(d => '— ' + (d.accounts ?? []).map(a => a.label ?? a.platform).join(', ') + ':\\n' + (d.accounts?.[0]?.parts ?? []).map(p => p.text).join('\\n')).join('\\n\\n') + '\\n\\nOpen in Postory: ' + ($json.drafts?.[0]?.url ?? 'https://postory.io/calendar') }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n13",
+      "name": "One row per post",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2240,
+        -60
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "approved",
+              "value": "={{ $json.data.approved }}",
+              "type": "boolean"
+            },
+            {
+              "id": "b2",
+              "name": "drafts",
+              "value": "={{ $('Write posts').item.json.drafts }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n14",
+      "name": "Split posts",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2460,
+        -60
+      ],
+      "parameters": {
+        "fieldToSplitOut": "drafts",
+        "include": "selectedOtherFields",
+        "fieldsToInclude": "approved",
+        "options": {}
+      }
+    },
+    {
+      "id": "n15",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2680,
+        -60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.approved }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n16",
+      "name": "Queue post",
+      "type": "n8n-nodes-postory.postory",
+      "typeVersion": 1,
+      "position": [
+        2920,
+        -160
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "schedule",
+        "postId": "={{ $json.drafts.id }}",
+        "when": "next_slot"
+      },
+      "credentials": {
+        "postoryApi": {
+          "id": "",
+          "name": "Postory account"
+        }
+      }
+    },
+    {
+      "id": "n17",
+      "name": "Archive post",
+      "type": "n8n-nodes-postory.postory",
+      "typeVersion": 1,
+      "position": [
+        2920,
+        40
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "archive",
+        "postId": "={{ $json.drafts.id }}"
+      },
+      "credentials": {
+        "postoryApi": {
+          "id": "",
+          "name": "Postory account"
+        }
+      }
+    },
+    {
+      "id": "n18",
+      "name": "Log decision",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3180,
+        -60
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "date": "={{ $now.toISO() }}",
+            "article": "={{ $('Skip seen articles').item.json.title }}",
+            "link": "={{ $('Skip seen articles').item.json.link }}",
+            "score": "={{ $('Score article').item.json.output.score }}",
+            "reason": "={{ $('Score article').item.json.output.reason }}",
+            "account": "={{ ($('Split posts').item.json.drafts.accounts ?? []).map(a => a.label ?? a.platform).join(', ') }}",
+            "decision": "={{ $('Split posts').item.json.approved ? 'queued' : 'archived' }}",
+            "post": "={{ $('Split posts').item.json.drafts.url }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "article",
+              "displayName": "article",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "link",
+              "displayName": "link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "account",
+              "displayName": "account",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "post",
+              "displayName": "post",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "New article": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Skip seen articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip seen articles": {
+      "main": [
+        [
+          {
+            "node": "Fetch article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch article": {
+      "main": [
+        [
+          {
+            "node": "Extract text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract text": {
+      "main": [
+        [
+          {
+            "node": "Score article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score article": {
+      "main": [
+        [
+          {
+            "node": "Worth a post?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Score article",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score format": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Score article",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Worth a post?": {
+      "main": [
+        [
+          {
+            "node": "Write posts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Write posts": {
+      "main": [
+        [
+          {
+            "node": "Posts written?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Posts written?": {
+      "main": [
+        [
+          {
+            "node": "Ask me in Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tell me it failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask me in Telegram": {
+      "main": [
+        [
+          {
+            "node": "One row per post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One row per post": {
+      "main": [
+        [
+          {
+            "node": "Split posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split posts": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Queue post",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Archive post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue post": {
+      "main": [
+        [
+          {
+            "node": "Log decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archive post": {
+      "main": [
+        [
+          {
+            "node": "Log decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "pinData": {}
+}
