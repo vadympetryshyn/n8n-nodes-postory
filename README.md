@@ -1,6 +1,6 @@
 # n8n-nodes-postory
 
-The official [Postory](https://postory.io) nodes for [n8n](https://n8n.io/). Postory is an AI social media studio:
+The official [Postory](https://postory.io) nodes for [n8n](https://n8n.io/). Postory is a social media scheduler you run with AI:
 create standout content with AI and publish it to every social network you connect.
 
 With these nodes a workflow can write posts with Postory AI, generate images and videos, schedule or publish posts
