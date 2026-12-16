@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-16 — Edit audio
+
+- Media → **Edit Audio**: trim a song or a voice-over, cut a part out, join files or repeat one to a length, with fades.
+  A new MP3 in the media library; free.
+- AI → Edit Video: the audio laid over a video can repeat to its end (**Audio Loop**), fade out and stop at a second
+  (**Audio To**).
+
 ## 2026-12-16 — Read a video
 
 - Media → **Read Video**: what a library video says and shows (the transcript, the text on screen, a summary), to write

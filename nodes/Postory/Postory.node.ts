@@ -227,6 +227,25 @@ async function run(
 			if (String(options.folder ?? '').trim()) body.folder = String(options.folder).trim();
 			return postoryApiRequest.call(this, 'POST', '/videos/frame', body);
 		}
+		if (operation === 'editAudio') {
+			const rows = ((this.getNodeParameter('audioParts', i, {}) as IDataObject).part ?? []) as IDataObject[];
+			const parts = rows.map((row) => {
+				const part: IDataObject = { audio_id: String(row.audio_id ?? '').trim() };
+				if (Number(row.start) > 0) part.start = Number(row.start);
+				if (Number(row.end) > 0) part.end = Number(row.end);
+				return part;
+			});
+			if (!parts.length || parts.some((part) => !part.audio_id)) {
+				throw new NodeOperationError(this.getNode(), 'Each part needs an Audio ID', { itemIndex: i });
+			}
+			const options = this.getNodeParameter('audioOptions', i, {}) as IDataObject;
+			const body: IDataObject = { parts };
+			if (Number(options.length) > 0) body.length = Number(options.length);
+			if (Number(options.fade_in) > 0) body.fade_in = Number(options.fade_in);
+			if (Number(options.fade_out) > 0) body.fade_out = Number(options.fade_out);
+			if (String(options.folder ?? '').trim()) body.folder = String(options.folder).trim();
+			return postoryApiRequest.call(this, 'POST', '/audio/edit', body);
+		}
 		if (operation === 'readVideo') {
 			const path = `/media-library/${encodeURIComponent(required.call(this, 'videoId', i))}/read`;
 			// Paid for once a file: the same request again takes up a read still running.
@@ -390,6 +409,9 @@ async function run(
 				const from = Number(editOptions.editAudioStart || legacy('editAudioStart') || 0);
 				if (at > 0) audio.at = at;
 				if (from > 0) audio.start = from;
+				if (Number(editOptions.editAudioEnd) > 0) audio.end = Number(editOptions.editAudioEnd);
+				if (editOptions.editAudioLoop) audio.loop = true;
+				if (Number(editOptions.editAudioFadeOut) > 0) audio.fade_out = Number(editOptions.editAudioFadeOut);
 				body.audio = audio;
 			}
 			const first = await postoryApiRequest.call(this, 'POST', '/videos/edit', body, undefined, key);

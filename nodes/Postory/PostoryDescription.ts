@@ -60,6 +60,7 @@ export const operationProperties: INodeProperties[] = [
 		displayOptions: { show: { resource: ['media'] } },
 		options: [
 			{ name: 'Attach From URL', value: 'attachFromUrl', description: 'Attach an image, video or audio file from a public URL to a post', action: 'Attach media from a URL' },
+			{ name: 'Edit Audio', value: 'editAudio', description: 'Trim, cut, join or loop audio files: a new MP3 in the media library, free', action: 'Edit audio' },
 			{ name: 'Read Video', value: 'readVideo', description: 'Read what a library video says and shows, to write its caption: the transcript, the text on screen and a summary. Costs credits once per file, by its length.', action: 'Read a video' },
 			{ name: 'Save to Library From URL', value: 'saveFromUrl', description: 'Save an image, video or audio file from a public URL to the media library, on no post', action: 'Save media from a URL to the library' },
 			{ name: 'Save Video Frame', value: 'saveVideoFrame', description: 'Save the still of a video at a moment to the media library as an image', action: 'Save a video frame' },
@@ -458,6 +459,41 @@ const mediaFields: INodeProperties[] = [
 		],
 	},
 	{
+		displayName: 'Parts',
+		name: 'audioParts',
+		type: 'fixedCollection',
+		typeOptions: { multipleValues: true },
+		required: true,
+		default: {},
+		displayOptions: show('media', ['editAudio']),
+		description: 'The new audio’s parts, in order: one file with a start or end to trim it, the same file twice to cut its middle out, or several files to join',
+		options: [
+			{
+				displayName: 'Part',
+				name: 'part',
+				values: [
+					{ displayName: 'Audio ID', name: 'audio_id', type: 'string', default: '', description: 'A media library asset ID or a draft media ID of an audio file' },
+					{ displayName: 'Start (Seconds)', name: 'start', type: 'number', typeOptions: { minValue: 0, numberPrecision: 2 }, default: 0, description: '0: the audio’s start' },
+					{ displayName: 'End (Seconds)', name: 'end', type: 'number', typeOptions: { minValue: 0, numberPrecision: 2 }, default: 0, description: '0: the audio’s end' },
+				],
+			},
+		],
+	},
+	{
+		displayName: 'Options',
+		name: 'audioOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: show('media', ['editAudio']),
+		options: [
+			{ displayName: 'Fade In (Seconds)', name: 'fade_in', type: 'number', typeOptions: { minValue: 0, maxValue: 60, numberPrecision: 2 }, default: 0 },
+			{ displayName: 'Fade Out (Seconds)', name: 'fade_out', type: 'number', typeOptions: { minValue: 0, maxValue: 60, numberPrecision: 2 }, default: 0 },
+			{ displayName: 'Folder Name or ID', name: 'folder', type: 'options', typeOptions: { loadOptionsMethod: 'getFolders' }, default: '', description: 'A media library folder for the new audio; empty: the first audio’s own folder. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.' },
+			{ displayName: 'Length (Seconds)', name: 'length', type: 'number', typeOptions: { minValue: 0, maxValue: 600, numberPrecision: 2 }, default: 0, description: 'How long the new audio is: shorter parts repeat to it, longer ones are cut. 0: the parts’ own length.' },
+		],
+	},
+	{
 		displayName: 'Video ID',
 		name: 'frameVideoId',
 		type: 'string',
@@ -660,6 +696,14 @@ const aiFields: INodeProperties[] = [
 				description: 'The new video’s second the audio starts at',
 			},
 			{
+				displayName: 'Audio Fade Out (Seconds)',
+				name: 'editAudioFadeOut',
+				type: 'number',
+				typeOptions: { minValue: 0, maxValue: 30 },
+				default: 0,
+				description: 'How long the audio fades over at its end',
+			},
+			{
 				displayName: 'Audio From (Seconds)',
 				name: 'editAudioStart',
 				type: 'number',
@@ -675,6 +719,13 @@ const aiFields: INodeProperties[] = [
 				description: 'An audio file (media library asset ID) laid over the new video: music or a voice-over. With it, one whole video is enough.',
 			},
 			{
+				displayName: 'Audio Loop',
+				name: 'editAudioLoop',
+				type: 'boolean',
+				default: false,
+				description: 'Whether the audio repeats to the video’s end, for music shorter than the video',
+			},
+			{
 				displayName: 'Audio Mode',
 				name: 'editAudioMode',
 				type: 'options',
@@ -685,6 +736,14 @@ const aiFields: INodeProperties[] = [
 					{ name: 'Over the Sound (Voice-Over)', value: 'over' },
 				],
 				description: 'How the audio goes on: as the only sound, quiet under the clips’ own sound, or over it with the clips’ sound turned down',
+			},
+			{
+				displayName: 'Audio To (Seconds)',
+				name: 'editAudioEnd',
+				type: 'number',
+				typeOptions: { minValue: 0 },
+				default: 0,
+				description: 'The audio’s second it stops at; 0: its end',
 			},
 			{ displayName: 'Folder Name or ID', name: 'folder', type: 'options', typeOptions: { loadOptionsMethod: 'getFolders' }, default: '', description: 'A media library folder for the new video. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.' },
 		],
