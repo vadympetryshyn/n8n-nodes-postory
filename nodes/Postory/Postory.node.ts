@@ -6,7 +6,7 @@ import type {
 	INodeTypeDescription,
 	JsonObject,
 } from 'n8n-workflow';
-import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
+import { NodeApiError, NodeConnectionTypes, NodeOperationError, sleep } from 'n8n-workflow';
 
 import {
 	getAccounts,
@@ -226,6 +226,16 @@ async function run(
 			};
 			if (String(options.folder ?? '').trim()) body.folder = String(options.folder).trim();
 			return postoryApiRequest.call(this, 'POST', '/videos/frame', body);
+		}
+		if (operation === 'readVideo') {
+			const path = `/media-library/${encodeURIComponent(required.call(this, 'videoId', i))}/read`;
+			// Paid for once a file: the same request again takes up a read still running.
+			let answer = await postoryApiRequest.call(this, 'POST', path, {});
+			for (let tries = 0; answer.status === 'pending' && tries < 8; tries++) {
+				await sleep(3000);
+				answer = await postoryApiRequest.call(this, 'POST', path, {});
+			}
+			return answer;
 		}
 		if (operation === 'saveFromUrl') {
 			const url = required.call(this, 'url', i);

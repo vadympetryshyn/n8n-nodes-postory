@@ -60,6 +60,7 @@ export const operationProperties: INodeProperties[] = [
 		displayOptions: { show: { resource: ['media'] } },
 		options: [
 			{ name: 'Attach From URL', value: 'attachFromUrl', description: 'Attach an image, video or audio file from a public URL to a post', action: 'Attach media from a URL' },
+			{ name: 'Read Video', value: 'readVideo', description: 'Read what a library video says and shows, to write its caption: the transcript, the text on screen and a summary. Costs credits once per file, by its length.', action: 'Read a video' },
 			{ name: 'Save to Library From URL', value: 'saveFromUrl', description: 'Save an image, video or audio file from a public URL to the media library, on no post', action: 'Save media from a URL to the library' },
 			{ name: 'Save Video Frame', value: 'saveVideoFrame', description: 'Save the still of a video at a moment to the media library as an image', action: 'Save a video frame' },
 			{ name: 'Upload', value: 'upload', description: 'Upload a file from the input to a post', action: 'Upload media to a post' },
@@ -464,6 +465,15 @@ const mediaFields: INodeProperties[] = [
 		default: '',
 		displayOptions: show('media', ['saveVideoFrame']),
 		description: 'A media library asset ID or a draft media ID of a video',
+	},
+	{
+		displayName: 'Video ID',
+		name: 'videoId',
+		type: 'string',
+		required: true,
+		default: '',
+		displayOptions: show('media', ['readVideo']),
+		description: 'The media library asset ID of a video, up to 60 minutes long (Save to Library From URL answers one)',
 	},
 	{
 		displayName: 'At Seconds',

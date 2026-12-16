@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 — Read a video
+
+- Media → **Read Video**: what a library video says and shows (the transcript, the text on screen, a summary), to write
+  its caption or a post from it. 3 to 18 credits by its length, once per file; a failed read is free.
+
 ## 2026-12-16 — No plan: the link to start one
 
 - A step refused because the account has no plan now says so in plain words, with the link to start a plan or the free
