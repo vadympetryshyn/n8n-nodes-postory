@@ -16,6 +16,7 @@ import {
 	getImageModels,
 	getNetworks,
 	getPostTypes,
+	getSets,
 	getTextModels,
 	postoryApiRequest,
 	postoryApiRequestAllItems,
@@ -120,7 +121,7 @@ export class Postory implements INodeType {
 
 	methods = {
 		loadOptions: {
-			getAccounts, getAccountsOrDefault, getAccountsOrNew, getFolders, getImageModels, getNetworks, getPostTypes, getTextModels,
+			getAccounts, getAccountsOrDefault, getAccountsOrNew, getFolders, getImageModels, getNetworks, getPostTypes, getSets, getTextModels,
 		},
 	};
 
@@ -517,9 +518,11 @@ async function createPost(this: IExecuteFunctions, i: number): Promise<IDataObje
 	const fields = this.getNodeParameter('additionalFields', i, {}) as IDataObject;
 	const simplify = this.getNodeParameter('simplify', i, true) as boolean;
 	const accounts = ids(this.getNodeParameter('connectionIds', i, []));
-	const parts = toParts(this.getNodeParameter('text', i) as string, Boolean(fields.splitThread));
-	if (!parts.length) throw new NodeOperationError(this.getNode(), 'Text is empty', { itemIndex: i });
-	const body: IDataObject = { ...postBody.call(this, fields, i), parts };
+	const set = String(this.getNodeParameter('set', i, '') ?? '').trim();
+	const parts = toParts(this.getNodeParameter('text', i, '') as string, Boolean(fields.splitThread));
+	if (!parts.length && !set) throw new NodeOperationError(this.getNode(), 'Text is empty', { itemIndex: i });
+	// With a set, what is left blank is the set's: send only what was filled in.
+	const body: IDataObject = { ...postBody.call(this, fields, i), ...(parts.length ? { parts } : {}), ...(set ? { set } : {}) };
 	if (accounts.length) body.connection_ids = accounts;
 	const scheduledAt = mode === 'schedule' ? isoTime.call(this, this.getNodeParameter('scheduledAt', i)) : undefined;
 
@@ -538,6 +541,8 @@ async function createPost(this: IExecuteFunctions, i: number): Promise<IDataObje
 	// Media goes on the saved draft first, then the post goes out its way.
 	const draft = await postoryApiRequest.call(this, 'POST', '/posts', { ...body, mode: 'draft' }, undefined, key);
 	const postId = String(draft.post_id);
+	// The accounts the draft was saved for: one disconnected meanwhile is refused, never swapped for another.
+	const own = Array.isArray(draft.connection_ids) ? draft.connection_ids.map(String) : [];
 	const media: IDataObject[] = [];
 	let answer: IDataObject = {};
 	try {
@@ -547,10 +552,10 @@ async function createPost(this: IExecuteFunctions, i: number): Promise<IDataObje
 		for (const field of binaries) media.push(await uploadBinary.call(this, i, postId, field, {}));
 		// The answer reads like the one-call post's: mode, status and the post's links, media or not.
 		if (mode === 'schedule' || mode === 'queue') {
-			const scheduled = await schedule.call(this, encodeURIComponent(postId), mode === 'queue' ? 'next_slot' : String(scheduledAt), i);
+			const scheduled = await schedule.call(this, encodeURIComponent(postId), mode === 'queue' ? 'next_slot' : String(scheduledAt), i, own);
 			answer = { ...scheduled, status: scheduled.status === 'partially_scheduled' ? scheduled.status : 'scheduled' };
 		} else if (mode === 'now') {
-			answer = await publishNow.call(this, encodeURIComponent(postId), i);
+			answer = await publishNow.call(this, encodeURIComponent(postId), i, own);
 		}
 	} catch (error) {
 		// A refused step leaves no draft behind: an hourly workflow would add one more on each run. An unclear
@@ -580,9 +585,16 @@ function accountReasons(entries: IDataObject[]): string {
 }
 
 /** Queue a saved post. Several accounts answer one line each: nothing queued is an error, some is `partially_scheduled`. */
-async function schedule(this: IExecuteFunctions, postId: string, scheduledAt: string, i: number): Promise<IDataObject> {
+async function schedule(this: IExecuteFunctions, postId: string, scheduledAt: string, i: number, own: string[] = []): Promise<IDataObject> {
+	if (own.length > 1) {
+		const read = await postoryApiRequest.call(this, 'GET', `/drafts/${postId}`);
+		const draft = (read.draft ?? read) as IDataObject;
+		const accounts = Array.isArray(draft.accounts) ? (draft.accounts as IDataObject[]) : [];
+		refuseOthers.call(this, [draft, ...accounts].filter((one) => one.connection_id), own, i);
+	}
 	const answer = await postoryApiRequest.call(this, 'POST', `/drafts/${postId}/schedule`, {
 		scheduled_at: scheduledAt,
+		...(own.length === 1 ? { connection_id: own[0] } : {}),
 	}, undefined, { idempotent: true });
 	if (!Array.isArray(answer.deliveries)) return answer;
 	const lines = answer.deliveries as IDataObject[];
@@ -600,8 +612,9 @@ async function schedule(this: IExecuteFunctions, postId: string, scheduledAt: st
  * Check and price, then publish — one token per account when the post has several. As in `POST /posts`,
  * nothing goes out unless every account passes.
  */
-async function publishNow(this: IExecuteFunctions, postId: string, i: number): Promise<IDataObject> {
-	const preflight = await postoryApiRequest.call(this, 'POST', `/drafts/${postId}/preflight`, {});
+async function publishNow(this: IExecuteFunctions, postId: string, i: number, own: string[] = []): Promise<IDataObject> {
+	const one = own.length === 1 ? { connection_id: own[0] } : {};
+	const preflight = await postoryApiRequest.call(this, 'POST', `/drafts/${postId}/preflight`, one);
 	const entries = Array.isArray(preflight.deliveries) ? (preflight.deliveries as IDataObject[]) : [preflight];
 	const blocked = entries.filter((entry) => !entry.confirmation_token);
 	if (blocked.length) {
@@ -610,7 +623,16 @@ async function publishNow(this: IExecuteFunctions, postId: string, i: number): P
 			description: accountReasons(blocked),
 		});
 	}
+	if (own.length) refuseOthers.call(this, entries, own, i);
 	return publishWith.call(this, postId, entries);
+}
+
+/** The post goes only to the accounts it was saved for: all of them disconnected since, it would go to another one. */
+function refuseOthers(this: IExecuteFunctions, entries: IDataObject[], own: string[], i: number): void {
+	if (entries.length && entries.every((entry) => own.includes(String(entry.connection_id)))) return;
+	throw new NodeOperationError(this.getNode(), 'The accounts this post is for are no longer connected. Nothing was sent.', {
+		itemIndex: i,
+	});
 }
 
 /** Publish on each token. One account's refusal does not undo the others; all refused is the error. */

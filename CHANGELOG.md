@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-16 — No plan: the link to start one
+
+- A step refused because the account has no plan now says so in plain words, with the link to start a plan or the free
+  trial.
+
+## 2026-12-16 — Sets
+
+- Post → Create takes a **Set**: a saved set of accounts with their settings, text, first comment and labels (saved in
+  the app, the Postory Agent, MCP or the API). What you fill in wins; Text may be left empty to use the set's. With
+  Simplify on, `dropped_accounts` names the set's accounts no longer connected and `skipped` what was left off.
+
 ## 2026-12-15 — Errors reach the error output
 
 - With On Error set to *Continue (using error output)*, a refused call now goes to the node's error output instead of

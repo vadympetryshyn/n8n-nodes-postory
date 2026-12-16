@@ -226,7 +226,16 @@ const accountFields: INodeProperties[] = [
 
 // --------------------------------------------------------------------- post
 const postFields: INodeProperties[] = [
-	accountsField('post', ['create'], 'Where to post. Empty: your default account'),
+	accountsField('post', ['create'], 'Where to post. Empty: the set’s accounts, else your default account'),
+	{
+		displayName: 'Set Name or ID',
+		name: 'set',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getSets' },
+		default: '',
+		displayOptions: show('post', ['create']),
+		description: 'Start from a saved set: its accounts, their settings, text, first comment and labels; what you fill in here wins. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+	},
 	{
 		displayName: 'Mode',
 		name: 'mode',
@@ -245,10 +254,9 @@ const postFields: INodeProperties[] = [
 		name: 'text',
 		type: 'string',
 		typeOptions: { rows: 6 },
-		required: true,
 		default: '',
 		displayOptions: show('post', ['create']),
-		description: 'The post. With Thread on, a line with only --- starts the next post of the thread.',
+		description: 'The post; empty: the set’s text. With Thread on, a line with only --- starts the next post of the thread.',
 	},
 	{
 		displayName: 'Scheduled At',

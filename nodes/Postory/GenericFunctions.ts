@@ -64,6 +64,9 @@ function apiError(this: Context, error: unknown): NodeApiError {
 		description = `Your free trial does not include more of this. Start your plan: ${problem.buy_url}`;
 	} else if (code === 'plan_limit' && problem.buy_url) {
 		description = `Your Postory plan does not include this. A bigger plan does: ${problem.buy_url}`;
+	} else if (code === 'subscription_required' && problem.buy_url) {
+		message = 'This needs a Postory plan: without one only drafts are saved';
+		description = `Start a plan, or the free trial if you have not had it: ${problem.buy_url}`;
 	} else if (problem.next_allowed_at) {
 		description = `${description}. Next allowed at ${problem.next_allowed_at}`;
 	} else if (code === 'rate_limited') {
@@ -215,6 +218,15 @@ export async function getAccountsOrNew(this: ILoadOptionsFunctions): Promise<INo
 	return [{ name: 'New Account (or the Expired One)', value: '' }, ...(await getAccounts.call(this))];
 }
 
+/** The user's saved sets, headed by None (empty): a post from one takes its accounts and setup. */
+export async function getSets(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+	const answer = await postoryApiRequest.call(this, 'GET', '/sets');
+	return [
+		{ name: 'None', value: '' },
+		...((answer.sets as IDataObject[]) ?? []).map((set) => ({ name: String(set.name), value: String(set.id) })),
+	];
+}
+
 export async function getNetworks(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
 	const answer = await postoryApiRequest.call(this, 'GET', '/networks');
 	return ((answer.networks as IDataObject[]) ?? []).map((n) => ({
@@ -292,6 +304,9 @@ export function simplifyPost(answer: IDataObject): IDataObject {
 		'needs_confirmation',
 		'permalink',
 		'last_error',
+		// A post from a set: the set's accounts no longer connected, and what of it was left off.
+		'dropped_accounts',
+		'skipped',
 	];
 	const out: IDataObject = {};
 	for (const k of keep) if (answer[k] !== undefined && answer[k] !== null) out[k] = answer[k];
