@@ -2,19 +2,67 @@
   "name": "Write a daily post with an AI image in Postory and approve it in Telegram",
   "nodes": [
     {
-      "parameters": {
-        "width": 460,
-        "height": 500,
-        "content": "## A daily post with an AI image, approved from Telegram\n\nEvery morning **Postory AI** writes a post on your topic and draws an image for it. You get it in Telegram with **Approve** / **Decline**: approved, it goes to the account's next free posting slot; declined, it is archived.\n\n### Setup\n1. Create a Postory API key: postory.io → Settings → API keys.\n2. Add it as a **Postory API** credential on every Postory node.\n3. Add a Telegram bot credential and your chat ID in **Ask me in Telegram**.\n4. Write your topic in **Write post with image** and pick your accounts (left empty, Postory uses your default account).\n\nCosts: the post and its image are charged in Postory credits; **Max Credits** caps a run."
-      },
       "id": "4f96745c-3727-4219-82f2-9534fd49be5d",
-      "name": "Sticky Note",
+      "name": "Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -520,
-        -320
-      ]
+        -660,
+        -340
+      ],
+      "parameters": {
+        "width": 600,
+        "height": 760,
+        "content": "## A daily post with an AI image, approved from Telegram\n\n### How it works\n1. Every morning **Postory** writes a post on your topic and draws an image for it.\n2. You get it in **Telegram** with Approve and Decline buttons.\n3. Approved posts go into the account's next free posting slot.\n4. Declined posts are archived.\n\n### Setup\n- [ ] Create a Postory API key (postory.io → Settings → API keys, with *Publish & schedule*) and add it as a **Postory API** credential on every Postory node. New accounts start with a 7-day free trial.\n- [ ] Add a **Telegram** bot credential and write your chat ID in **Ask me in Telegram**.\n- [ ] Write your topic in **Write post with image**.\n- [ ] Pick your accounts there (empty means your default account).\n\n### Customization\nChange the hour in **Every morning**. The post and its image are charged in Postory credits; **Max Credits** caps a run."
+      }
+    },
+    {
+      "id": "2828114d-120a-54a9-ad4b-f36666d578b5",
+      "name": "Section 1 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -340
+      ],
+      "parameters": {
+        "width": 640,
+        "height": 660,
+        "content": "## Write post and image\nRuns each morning and returns one item per draft.",
+        "color": 7
+      }
+    },
+    {
+      "id": "d6a0dc23-bdd2-520d-bc12-103378120d7d",
+      "name": "Section 2 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        -340
+      ],
+      "parameters": {
+        "width": 420,
+        "height": 660,
+        "content": "## Approve in Telegram\nWaits for your Approve or Decline.",
+        "color": 7
+      }
+    },
+    {
+      "id": "5d3adb17-bbd6-53aa-bcc4-23ad2d881891",
+      "name": "Section 3 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        -340
+      ],
+      "parameters": {
+        "width": 200,
+        "height": 660,
+        "content": "## Queue or archive\nYour decision is applied.",
+        "color": 7
+      }
     },
     {
       "parameters": {
@@ -138,7 +186,7 @@
       "type": "n8n-nodes-postory.postory",
       "typeVersion": 1,
       "position": [
-        1100,
+        1140,
         -100
       ]
     },
@@ -153,7 +201,7 @@
       "type": "n8n-nodes-postory.postory",
       "typeVersion": 1,
       "position": [
-        1100,
+        1140,
         100
       ]
     }

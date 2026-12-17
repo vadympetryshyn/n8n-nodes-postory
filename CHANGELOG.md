@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17 — Out of credits, in plain words
+
+- A step refused for credits now says what it needs, what you have and where your plan and credits are.
+
 ## 2026-12-16 — Edit audio
 
 - Media → **Edit Audio**: trim a song or a voice-over, cut a part out, join files or repeat one to a length, with fades.

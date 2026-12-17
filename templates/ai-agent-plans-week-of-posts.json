@@ -2,19 +2,51 @@
   "name": "Plan and schedule a week of social posts by chatting with an AI agent that uses Postory",
   "nodes": [
     {
-      "parameters": {
-        "width": 460,
-        "height": 480,
-        "content": "## Chat with an agent that plans your week of posts\n\nTell the agent what your week is about. It looks at your connected accounts and how recent posts did, proposes the posts, and when you agree it schedules them in **Postory** at the times you settle on.\n\n### Setup\n1. Create a Postory API key: postory.io → Settings → API keys.\n2. Add it as a **Postory API** credential on every Postory node.\n3. Add an OpenAI credential (or swap in any chat model).\n4. Open the chat and say e.g. *Plan 5 posts for next week about our launch, one per weekday at 9:00.*\n\nEvery post lands on your Postory calendar, where you can still edit it."
-      },
       "id": "a9a9101a-fed2-4211-a331-9f9e1945a851",
-      "name": "Sticky Note",
+      "name": "Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -560,
-        -340
-      ]
+        -660,
+        -240
+      ],
+      "parameters": {
+        "width": 600,
+        "height": 760,
+        "content": "## Plan a week of posts by chatting with an AI agent\n\n### How it works\n1. You tell the agent in the n8n chat what your week is about.\n2. It reads your connected accounts and how recent posts performed.\n3. It proposes posts with accounts and times.\n4. Once you agree, it schedules each one in **Postory**, where you can still edit it.\n\n### Setup\n- [ ] Create a Postory API key (postory.io → Settings → API keys, with *Publish & schedule*) and add it as a **Postory API** credential on every Postory node. New accounts start with a 7-day free trial.\n- [ ] Add an **OpenAI** credential, or swap in any chat model.\n- [ ] Open the chat and say, for example: *Plan 5 posts about our launch, one per weekday at 9:00.*\n\n### Customization\nEdit the system message of **AI Agent** to give it your topics, tone and posting rules."
+      }
+    },
+    {
+      "id": "f2ad5746-36a5-5883-bcee-25fabc931d19",
+      "name": "Section 1 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -240
+      ],
+      "parameters": {
+        "width": 460,
+        "height": 700,
+        "content": "## Chat and plan\nThe agent, its model and the conversation memory.",
+        "color": 7
+      }
+    },
+    {
+      "id": "44d67f12-4939-52ec-a33e-37ca92c5b3ea",
+      "name": "Section 2 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        580,
+        -240
+      ],
+      "parameters": {
+        "width": 600,
+        "height": 700,
+        "content": "## Postory tools\nReads accounts and results, and schedules what you approve.",
+        "color": 7
+      }
     },
     {
       "parameters": {
@@ -84,7 +116,7 @@
       "type": "n8n-nodes-postory.postoryTool",
       "typeVersion": 1,
       "position": [
-        360,
+        620,
         240
       ]
     },
@@ -98,7 +130,7 @@
       "type": "n8n-nodes-postory.postoryTool",
       "typeVersion": 1,
       "position": [
-        500,
+        820,
         240
       ]
     },
@@ -116,7 +148,7 @@
       "type": "n8n-nodes-postory.postoryTool",
       "typeVersion": 1,
       "position": [
-        640,
+        1020,
         240
       ]
     }

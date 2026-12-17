@@ -57,9 +57,11 @@ function apiError(this: Context, error: unknown): NodeApiError {
 	let message = String(problem.message ?? problem.title ?? 'Postory refused the request');
 	let description = `Postory code: ${code || 'unknown'}`;
 	if (code === 'credit_limit' && problem.buy_url) {
-		description = `Not enough Postory credits (needed ${problem.credits_needed ?? '?'}, available ${
-			problem.credits_available ?? '?'
-		}). Your plan and credits: ${problem.buy_url}`;
+		// The API's own message speaks to an AI app about "the user"; here the user reads it.
+		message = 'Not enough Postory credits for this step';
+		const [needed, available] = [problem.credits_needed, problem.credits_available];
+		const numbers = needed != null && available != null ? `It needs ${needed} credits, you have ${available}. ` : '';
+		description = `${numbers}Your plan and credits: ${problem.buy_url}`;
 	} else if (code === 'trial_limit' && problem.buy_url) {
 		description = `Your free trial does not include more of this. Start your plan: ${problem.buy_url}`;
 	} else if (code === 'plan_limit' && problem.buy_url) {

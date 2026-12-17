@@ -7,77 +7,93 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -760,
-        -420
+        -800,
+        -400
       ],
       "parameters": {
-        "width": 520,
-        "height": 900,
-        "content": "## Curate your RSS feeds into approved social posts\n\nNot every new article deserves a post. This workflow reads each new item of your feed, skips the ones it has already seen, reads the full article, and lets an AI model score how well it fits your audience. Only the articles above your bar go on: **Postory AI** writes a post for each of your connected social accounts (X, Threads, LinkedIn, Bluesky, Instagram, Facebook, Mastodon and more), you approve or decline them with one tap in **Telegram**, approved posts go into each account's next free posting slot, declined ones are archived, and every decision is logged to **Google Sheets**.\n\n### Setup\n1. Create a Postory API key (postory.io → Settings → API keys, with *Publish & schedule*) and add it as a **Postory API** credential.\n2. Add an **OpenAI** credential (any OpenAI-compatible model works).\n3. Add a **Telegram** bot credential and write your chat ID in **Settings**.\n4. Make a Google Sheet with the columns *date, article, link, score, reason, account, decision, post* and pick it in **Log decision**.\n5. Put your feed URL in **New article**, and your audience, tone and minimum score in **Settings**.\n6. Pick your accounts in **Write posts** (left empty, Postory uses your default account).\n\n### Costs\nThe scoring call uses your OpenAI key. Post writing is charged in Postory credits, only for articles that pass the score."
+        "width": 600,
+        "height": 860,
+        "content": "## Curate your RSS feeds into approved social posts\n\n### How it works\n1. Every hour it reads new articles from your feed and skips the ones it has already seen.\n2. It reads each full article, and an AI model scores how well it fits your audience.\n3. **Postory** writes a post for your accounts from every article above your minimum score.\n4. You approve or decline the posts in **Telegram**. Approved ones go into each account's next free posting slot; declined ones are archived.\n5. Every decision is logged to **Google Sheets**.\n\n### Setup\n- [ ] Create a Postory API key (postory.io → Settings → API keys, with *Publish & schedule*) and add it as a **Postory API** credential on every Postory node. New accounts start with a 7-day free trial.\n- [ ] Add an **OpenAI** credential (any compatible model works).\n- [ ] Add a **Telegram** bot credential and write your chat ID in **Settings**.\n- [ ] Make a sheet with the columns *date, article, link, score, reason, account, decision, post* and pick it in **Log decision**.\n- [ ] Put your feed URL in **New article**.\n- [ ] Pick your accounts in **Write posts** (empty means your default account).\n\n### Customization\nChange the audience, tone and minimum score in **Settings**. Scoring uses your OpenAI key; writing uses Postory credits, only for articles that pass."
       }
     },
     {
       "id": "s1",
-      "name": "Step 1 note",
+      "name": "Section 1 note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -200,
-        -320
+        -180,
+        -400
       ],
       "parameters": {
-        "width": 660,
-        "height": 420,
-        "content": "### 1. New articles only\n**New article** checks the feed every hour. **Settings** holds what you will tune: your audience, the tone, the minimum score and your Telegram chat. **Skip seen articles** drops any link this workflow has handled before, so a feed that re-publishes old items never makes duplicate posts.",
-        "color": 5
+        "width": 640,
+        "height": 840,
+        "content": "## Collect new articles\nFeed, your settings, and a check that drops repeats.",
+        "color": 7
       }
     },
     {
       "id": "s2",
-      "name": "Step 2 note",
+      "name": "Section 2 note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        500,
-        -320
+        520,
+        -400
       ],
       "parameters": {
         "width": 880,
-        "height": 420,
-        "content": "### 2. Read and judge\n**Fetch article** downloads the page and **Extract text** keeps its readable text (if a site blocks it, the feed's summary is used). **Score article** asks the AI model for a 0–10 fit score, a one-line reason and the angle a post should take. **Worth a post?** lets through only articles at or above your minimum score.",
-        "color": 4
+        "height": 840,
+        "content": "## Read and score\nFetches the article and keeps only the ones that fit your audience.",
+        "color": 7
       }
     },
     {
       "id": "s3",
-      "name": "Step 3 note",
+      "name": "Section 3 note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1420,
-        -320
+        1460,
+        -400
       ],
       "parameters": {
-        "width": 720,
-        "height": 640,
-        "content": "### 3. Write with Postory\n**Write posts** has Postory AI write one post per connected account from the article and the chosen angle, each fitted to its network's length and style, and saves them as drafts on your Postory calendar. **Posts written?** checks that drafts came back: if Postory refused (no credits, no account picked), **Tell me it failed** sends you its reason in Telegram and nothing else runs.",
-        "color": 6
+        "width": 700,
+        "height": 840,
+        "content": "## Write the posts\nIf Postory refuses, you get the reason in Telegram.",
+        "color": 7
       }
     },
     {
       "id": "s4",
-      "name": "Step 4 note",
+      "name": "Section 4 note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2180,
-        -320
+        2220,
+        -400
       ],
       "parameters": {
-        "width": 1200,
-        "height": 460,
-        "content": "### 4. Approve, queue and log\n**Ask me in Telegram** sends the posts with Approve / Decline buttons and waits. **One row per post** turns the drafts into one item each, then **Approved?** queues each into its account's next free slot (**Queue post**) or moves it to the archive (**Archive post**). **Log decision** writes one row per post to your sheet.",
-        "color": 3
+        "width": 880,
+        "height": 840,
+        "content": "## Approve in Telegram\nWaits for your decision, then handles one post at a time.",
+        "color": 7
+      }
+    },
+    {
+      "id": "6cd07a3d-7892-5948-ad7e-efea7387ba51",
+      "name": "Section 5 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3140,
+        -400
+      ],
+      "parameters": {
+        "width": 460,
+        "height": 840,
+        "content": "## Queue and log\nQueues or archives each post, then records it.",
+        "color": 7
       }
     },
     {
@@ -375,7 +391,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        2000,
+        2260,
         -60
       ],
       "parameters": {
@@ -396,7 +412,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2240,
+        2500,
         -60
       ],
       "parameters": {
@@ -425,7 +441,7 @@
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
       "position": [
-        2460,
+        2720,
         -60
       ],
       "parameters": {
@@ -441,7 +457,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2680,
+        2940,
         -60
       ],
       "parameters": {
@@ -475,7 +491,7 @@
       "type": "n8n-nodes-postory.postory",
       "typeVersion": 1,
       "position": [
-        2920,
+        3180,
         -160
       ],
       "parameters": {
@@ -497,7 +513,7 @@
       "type": "n8n-nodes-postory.postory",
       "typeVersion": 1,
       "position": [
-        2920,
+        3180,
         40
       ],
       "parameters": {
@@ -518,7 +534,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        3180,
+        3440,
         -60
       ],
       "parameters": {

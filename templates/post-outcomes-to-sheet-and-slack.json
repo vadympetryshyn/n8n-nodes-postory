@@ -2,19 +2,51 @@
   "name": "Log every Postory post outcome to Google Sheets and alert Slack on failures",
   "nodes": [
     {
-      "parameters": {
-        "width": 460,
-        "height": 480,
-        "content": "## Know the moment a post goes live, or fails\n\n**Postory Trigger** fires when a post is published or fails. Each outcome is added as a row to your log sheet, and a failure also posts an alert to Slack with the post, the reason and a link to it.\n\n### Setup\n1. Create a Postory API key: postory.io → Settings → API keys.\n2. Add it as a **Postory API** credential on every Postory node.\n3. Activate the workflow: Postory sends events to n8n's **public https** address (n8n Cloud, or a tunnel for local n8n).\n4. Connect Google Sheets (columns `time`, `event`, `account`, `post_id`, `text`, `link`, `failure`) and Slack, and pick the sheet and channel."
-      },
       "id": "1a6a2338-e4a6-4105-b89f-d2cdbcb0c83a",
-      "name": "Sticky Note",
+      "name": "Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -520,
-        -300
-      ]
+        -660,
+        -260
+      ],
+      "parameters": {
+        "width": 600,
+        "height": 760,
+        "content": "## Know the moment a post goes live, or fails\n\n### How it works\n1. **Postory Trigger** fires when a post is published or fails.\n2. Each outcome is added as a row to your log sheet.\n3. A failure also sends a Slack alert with the post, the reason and a link.\n\n### Setup\n- [ ] Create a Postory API key (postory.io → Settings → API keys, with *Publish & schedule*) and add it as a **Postory API** credential on every Postory node. New accounts start with a 7-day free trial.\n- [ ] Activate the workflow. Postory sends events to n8n's public https address (n8n Cloud, or a tunnel for local n8n).\n- [ ] Connect Google Sheets with the columns `time`, `event`, `account`, `post_id`, `text`, `link`, `failure`.\n- [ ] Connect Slack and pick the sheet and the channel.\n\n### Customization\nReplace Slack with Telegram or email, or add your own columns to the log."
+      }
+    },
+    {
+      "id": "d5b624ec-4aac-5820-983b-326f5bf837ff",
+      "name": "Section 1 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "parameters": {
+        "width": 420,
+        "height": 480,
+        "content": "## Log every outcome\nPublished and failed posts both land in the sheet.",
+        "color": 7
+      }
+    },
+    {
+      "id": "1c85c6b5-72d4-5fb1-a9c1-d4042e44fdbe",
+      "name": "Section 2 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -260
+      ],
+      "parameters": {
+        "width": 420,
+        "height": 480,
+        "content": "## Alert on failures\nOnly failed posts reach Slack.",
+        "color": 7
+      }
     },
     {
       "parameters": {

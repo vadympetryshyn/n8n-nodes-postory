@@ -2,19 +2,51 @@
   "name": "Schedule social posts from a Google Sheets content calendar with Postory",
   "nodes": [
     {
-      "parameters": {
-        "width": 460,
-        "height": 520,
-        "content": "## Your content calendar in Google Sheets, scheduled by Postory\n\nEvery hour this reads the rows marked **ready**, schedules each one in Postory at its **publish_at** time (with its image or video from **media_url**), and writes **scheduled** and the Postory **post_id** back into the row.\n\n### Sheet columns\n`text` · `publish_at` (e.g. 2026-12-20 09:30, in the workflow's timezone: Workflow settings → Timezone) · `media_url` (optional) · `status` · `post_id`\n\n### Setup\n1. Create a Postory API key: postory.io → Settings → API keys.\n2. Add it as a **Postory API** credential on every Postory node.\n3. Connect Google Sheets and pick your sheet in **Ready rows** and **Mark scheduled**.\n4. Pick your accounts in **Schedule post** (left empty, Postory uses your default account)."
-      },
       "id": "3cd9a733-3287-4497-a328-59de9a7e9140",
-      "name": "Sticky Note",
+      "name": "Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -520,
-        -300
-      ]
+        -660,
+        -240
+      ],
+      "parameters": {
+        "width": 600,
+        "height": 760,
+        "content": "## Schedule posts from a Google Sheets content calendar\n\n### How it works\n1. Every hour it reads the rows marked **ready**.\n2. **Postory** schedules each one at its **publish_at** time, with the image or video from **media_url**.\n3. The row is marked **scheduled** and gets the Postory **post_id**.\n\n### Setup\n- [ ] Create a Postory API key (postory.io → Settings → API keys, with *Publish & schedule*) and add it as a **Postory API** credential on every Postory node. New accounts start with a 7-day free trial.\n- [ ] Make a sheet with the columns `text`, `publish_at` (like 2026-12-20 09:30, in the workflow's timezone), `media_url` (optional), `status`, `post_id`.\n- [ ] Connect Google Sheets and pick your sheet in **Ready rows** and **Mark scheduled**.\n- [ ] Pick your accounts in **Schedule post** (empty means your default account).\n\n### Customization\nSet the timezone in Workflow settings, and change how often **Every hour** runs."
+      }
+    },
+    {
+      "id": "5e9f998d-1418-5d9e-9360-66471fab340c",
+      "name": "Section 1 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -240
+      ],
+      "parameters": {
+        "width": 420,
+        "height": 460,
+        "content": "## Read ready rows\nOnly rows whose status is ready.",
+        "color": 7
+      }
+    },
+    {
+      "id": "3ee095b3-c202-5330-b77b-47118b396e2f",
+      "name": "Section 2 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -240
+      ],
+      "parameters": {
+        "width": 420,
+        "height": 460,
+        "content": "## Schedule and mark\nSchedules each row, then writes the result back.",
+        "color": 7
+      }
     },
     {
       "parameters": {

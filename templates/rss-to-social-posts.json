@@ -7,61 +7,61 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -520,
+        -660,
         -300
       ],
       "parameters": {
-        "width": 420,
-        "height": 640,
-        "content": "## Turn every new blog post into social posts\n\nWhen your RSS feed gets a new item, **Postory AI** writes a post for each of your connected social accounts, saves them as drafts, and (if you want) puts each one in that account's **next free posting slot**.\n\n### Setup\n1. Create a Postory API key: postory.io → Settings → API keys.\n2. Add it as a **Postory API** credential.\n3. Put your feed URL in **New article**.\n4. In **Settings** write the tone you want and choose whether posts are queued or stay drafts.\n5. Pick your accounts in **Write posts**. Left empty, Postory uses your default account; if you have several accounts and no default, pick them there.\n\nEvery post shows on your Postory calendar, where you can edit it before it goes out.\n\nCosts: post writing is charged in Postory credits."
+        "width": 600,
+        "height": 760,
+        "content": "## Turn every new blog post into social posts\n\n### How it works\n1. Every hour it checks your RSS feed for a new item.\n2. **Postory** writes a post for your accounts from the article's title, link and text, saved as drafts.\n3. Depending on your setting, each draft goes into its account's next free posting slot or stays a draft on your Postory calendar.\n\n### Setup\n- [ ] Create a Postory API key (postory.io → Settings → API keys, with *Publish & schedule*) and add it as a **Postory API** credential on every Postory node. New accounts start with a 7-day free trial.\n- [ ] Put your feed URL in **New article**.\n- [ ] In **Settings**, write the tone you want and choose whether posts are queued or stay drafts.\n- [ ] Pick your accounts in **Write posts**. Empty means your default account; with several accounts and no default, pick them there.\n\n### Customization\nTurn queuing off to review every post before it goes out. Post writing is charged in Postory credits."
       }
     },
     {
       "id": "s2",
-      "name": "Step 1 note",
+      "name": "Section 1 note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
         -40,
-        -200
+        -300
       ],
       "parameters": {
-        "width": 440,
-        "height": 360,
-        "content": "### 1. Read the feed and set your rules\n**New article** checks the feed every hour. **Settings** holds the two values you will want to change: the tone of the posts, and whether they are queued or stay drafts for review.",
-        "color": 5
+        "width": 420,
+        "height": 520,
+        "content": "## Read the feed\nNew items, plus the tone and queue settings.",
+        "color": 7
       }
     },
     {
       "id": "s3",
-      "name": "Step 2 note",
+      "name": "Section 2 note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        440,
-        -200
+        420,
+        -300
       ],
       "parameters": {
-        "width": 440,
-        "height": 360,
-        "content": "### 2. Write the posts\n**Write posts** asks Postory AI for one post per connected account, using the article's title, link and text. **One item per post** turns the list of drafts into separate items.",
-        "color": 4
+        "width": 420,
+        "height": 520,
+        "content": "## Write the posts\nOne draft per account, split into separate items.",
+        "color": 7
       }
     },
     {
       "id": "s4",
-      "name": "Step 3 note",
+      "name": "Section 3 note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        920,
-        -200
+        860,
+        -300
       ],
       "parameters": {
         "width": 440,
-        "height": 360,
-        "content": "### 3. Queue them\n**Queue now?** checks your setting. When it is on, **Queue each post** puts every draft in its account's next free posting slot. When it is off, the posts stay as drafts in your Postory calendar.",
-        "color": 6
+        "height": 520,
+        "content": "## Queue or keep drafts\nQueues each draft only when your setting says so.",
+        "color": 7
       }
     },
     {

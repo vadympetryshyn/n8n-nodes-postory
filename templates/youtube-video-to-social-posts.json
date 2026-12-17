@@ -2,19 +2,51 @@
   "name": "Share every new YouTube video on your social accounts with Postory AI",
   "nodes": [
     {
-      "parameters": {
-        "width": 460,
-        "height": 480,
-        "content": "## Every new YouTube video, shared on your social accounts\n\nWhen your channel publishes a video, **Postory AI** writes a post for each of your connected social accounts that makes people want to watch it, and puts each one in that account's **next free posting slot**.\n\n### Setup\n1. Create a Postory API key: postory.io → Settings → API keys.\n2. Add it as a **Postory API** credential on every Postory node.\n3. In **New video**, replace `YOUR_CHANNEL_ID` in the feed URL with your channel ID (youtube.com → your channel → About → Share channel → Copy channel ID).\n4. Pick your accounts in **Write posts** (left empty, Postory uses your default account).\n\nCosts: post writing is charged in Postory credits."
-      },
       "id": "89199ad7-23c3-4822-a441-f4255d711b06",
-      "name": "Sticky Note",
+      "name": "Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -520,
-        -280
-      ]
+        -660,
+        -240
+      ],
+      "parameters": {
+        "width": 600,
+        "height": 760,
+        "content": "## Share every new YouTube video on your social accounts\n\n### How it works\n1. Every hour it checks your channel's feed for a new video.\n2. **Postory** writes a post for your accounts that makes people want to watch it.\n3. Each draft goes into its account's next free posting slot.\n\n### Setup\n- [ ] Create a Postory API key (postory.io → Settings → API keys, with *Publish & schedule*) and add it as a **Postory API** credential on every Postory node. New accounts start with a 7-day free trial.\n- [ ] In **New video**, replace `YOUR_CHANNEL_ID` in the feed URL (youtube.com → your channel → About → Share channel → Copy channel ID).\n- [ ] Pick your accounts in **Write posts** (empty means your default account).\n\n### Customization\nChange the request in **Write posts** to set your tone. Post writing is charged in Postory credits."
+      }
+    },
+    {
+      "id": "c777b294-16a2-5306-8033-4ee98c95ed48",
+      "name": "Section 1 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -240
+      ],
+      "parameters": {
+        "width": 420,
+        "height": 460,
+        "content": "## Write from the video\nTurns the new video into drafts.",
+        "color": 7
+      }
+    },
+    {
+      "id": "6dd12e68-67f7-5c18-b093-990381af74ca",
+      "name": "Section 2 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -240
+      ],
+      "parameters": {
+        "width": 420,
+        "height": 460,
+        "content": "## Queue every post\nEach draft takes the next free slot.",
+        "color": 7
+      }
     },
     {
       "parameters": {
