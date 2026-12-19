@@ -507,8 +507,11 @@ async function run(
 			const items = [{ reply_to: this.getNodeParameter('replyTo', i) as string, text: this.getNodeParameter('text', i) as string }];
 			// Postory prices an answer first and sends it on the token it returns.
 			const quote = await postoryApiRequest.call(this, 'POST', '/replies', { items });
-			if (!quote.confirmation_token) return quote;
-			return postoryApiRequest.call(this, 'POST', '/replies', { items, confirmation_token: quote.confirmation_token }, undefined, key);
+			if (!quote.confirmation_token) throw replyNotSent.call(this, quote.items, i);
+			const answer = await postoryApiRequest.call(this, 'POST', '/replies', { items, confirmation_token: quote.confirmation_token }, undefined, key);
+			const lines = (answer.results ?? []) as IDataObject[];
+			if (lines.length && lines.every((line) => line.ok === false)) throw replyNotSent.call(this, lines, i);
+			return answer;
 		}
 	}
 
@@ -600,6 +603,17 @@ async function createPost(this: IExecuteFunctions, i: number): Promise<IDataObje
 	}
 	const out: IDataObject = { ...draft, ...answer, post_id: postId, mode, ...(scheduledAt ? { scheduled_at: scheduledAt } : {}) };
 	return simplify ? { ...simplifyPost(out), media_count: media.length } : { ...out, media };
+}
+
+/** A refused or failed answer is the step's error: the API answers 200 with the reason on its line. */
+function replyNotSent(this: IExecuteFunctions, lines: unknown, i: number): NodeOperationError {
+	const reasons = ((lines ?? []) as IDataObject[]).map((line) => ({
+		error: line.error ?? { message: line.last_error ?? line.status },
+	}));
+	return new NodeOperationError(this.getNode(), 'The reply was not sent', {
+		itemIndex: i,
+		description: accountReasons(reasons),
+	});
 }
 
 /** Each account that stands in the way, as a person reads it. */

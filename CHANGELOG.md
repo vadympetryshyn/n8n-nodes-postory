@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-19 — A reply that was not sent says so
+
+- Reply → **Answer** fails with the reason (too many replies, the account needs reconnecting, …) when Postory sends
+  nothing, so **On Error** can handle it; before, the step looked successful.
+- New template: a social replies inbox (AI sorts and drafts, you approve in Telegram, everything is logged).
+
 ## 2026-12-17 — Out of credits, in plain words
 
 - A step refused for credits now says what it needs, what you have and where your plan and credits are.

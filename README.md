@@ -24,6 +24,10 @@ In n8n open **Settings → Community nodes → Install** and enter `n8n-nodes-po
 Publishing through the API uses your Postory plan: posts are included, on X up to 300 a month (then 3 credits each, and 20
 more for a link). An older account without a plan pays 3 credits a post. AI work (posts, images, videos) is charged in credits at the same prices as in the app.
 
+Tick the permissions the workflow needs when you create the key: **Publish & schedule** to publish and answer
+replies, **Read your channel data** for comments, post stats and the trigger's *Reply Received* and *Import Completed*
+events.
+
 ## Operations
 
 The networks and accounts you can pick are read from Postory live, so a network Postory adds shows up here without a
@@ -80,6 +84,8 @@ Ready-made templates in [`templates/`](templates/) (import the JSON into n8n, th
 - New YouTube video → a social post for each of your accounts
 - Published or failed posts → a Google Sheets log and a Slack alert
 - New reply → AI answer draft → approve in Telegram → answered
+- Replies inbox: AI sorts each new comment and drafts an answer → approve in Telegram → answered and logged in Google
+  Sheets, with an alert when a post fails
 - AI Agent chat that plans and schedules a week of posts
 
 ## Notes
