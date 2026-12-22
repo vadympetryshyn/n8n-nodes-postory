@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 — Performance for today, yesterday or any dates
+
+- Analytics → **Get Performance**: Days 1 is today so far; **Since** and **Until** take dates in place of Days, so a
+  daily report can cover the whole of yesterday.
+
 ## 2026-12-19 — A reply that was not sent says so
 
 - Reply → **Answer** fails with the reason (too many replies, the account needs reconnecting, …) when Postory sends

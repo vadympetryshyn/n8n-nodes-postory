@@ -480,7 +480,12 @@ async function run(
 			});
 		}
 		if (operation === 'getPerformance') {
-			return postoryApiRequest.call(this, 'GET', '/insights/performance', undefined, { days, connection_id: connectionId });
+			const since = this.getNodeParameter('since', i, '') as string;
+			const until = this.getNodeParameter('until', i, '') as string;
+			return postoryApiRequest.call(this, 'GET', '/insights/performance', undefined, {
+				...(since || until ? { since, until } : { days }),
+				connection_id: connectionId,
+			});
 		}
 	}
 
