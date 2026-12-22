@@ -92,6 +92,9 @@ Ready-made templates in [`templates/`](templates/) (import the JSON into n8n, th
 
 - Errors carry Postory's code: out of credits or past the free trial's limits (with a link to your plan), posting too often (with the next allowed
   time) and rate limits are explained in the error message.
+- TikTok asks the account's owner to confirm every post. Publishing or scheduling to a TikTok account saves the draft and
+  answers with a link to Postory's preview: open it, choose who sees the post and confirm, and it goes out then or at
+  its time. In a workflow, set **On Error** on that step and send yourself the link, or create the post as a draft.
 - The API reference is at [postory.io/docs/api](https://postory.io/docs/api).
 
 ## Resources
