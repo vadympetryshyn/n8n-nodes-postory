@@ -61,6 +61,7 @@ export const operationProperties: INodeProperties[] = [
 		options: [
 			{ name: 'Attach From URL', value: 'attachFromUrl', description: 'Attach an image, video or audio file from a public URL to a post', action: 'Attach media from a URL' },
 			{ name: 'Edit Audio', value: 'editAudio', description: 'Trim, cut, join or loop audio files: a new MP3 in the media library, free', action: 'Edit audio' },
+			{ name: 'Put on Background', value: 'putOnBackground', description: 'Put a screenshot or picture on a background with margins, round corners and a shadow: a new image in the media library, free', action: 'Put an image on a background' },
 			{ name: 'Read Video', value: 'readVideo', description: 'Read what a library video says and shows, to write its caption: the transcript, the text on screen and a summary. Costs credits once per file, by its length.', action: 'Read a video' },
 			{ name: 'Save to Library From URL', value: 'saveFromUrl', description: 'Save an image, video or audio file from a public URL to the media library, on no post', action: 'Save media from a URL to the library' },
 			{ name: 'Save Video Frame', value: 'saveVideoFrame', description: 'Save the still of a video at a moment to the media library as an image', action: 'Save a video frame' },
@@ -530,6 +531,49 @@ const mediaFields: INodeProperties[] = [
 		displayOptions: show('media', ['saveVideoFrame']),
 		options: [
 			{ displayName: 'Folder Name or ID', name: 'folder', type: 'options', typeOptions: { loadOptionsMethod: 'getFolders' }, default: '', description: 'A media library folder for the frame; empty: the video’s own folder. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.' },
+		],
+	},
+	{
+		displayName: 'Image ID',
+		name: 'backgroundImageId',
+		type: 'string',
+		required: true,
+		default: '',
+		displayOptions: show('media', ['putOnBackground']),
+		description: 'A media library asset ID or a draft media ID of an image. One already on a background is changed from its original.',
+	},
+	{
+		displayName: 'Background',
+		name: 'background',
+		type: 'string',
+		default: 'preset:dusk',
+		displayOptions: show('media', ['putOnBackground']),
+		description: 'The slug of an element, the ID of a media library image, or a ready-made one: preset: and one of dusk, ocean, sunset, mint, lilac, peach, candy, aurora, forest, midnight, graphite or paper. "none" takes the background off. Empty keeps the background the image has.',
+	},
+	{
+		displayName: 'Options',
+		name: 'backgroundOptions',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: show('media', ['putOnBackground']),
+		options: [
+			{ displayName: 'Corners (%)', name: 'corners', type: 'number', typeOptions: { minValue: 0, maxValue: 50 }, default: 4, description: 'How round the image’s corners are, in percent of its short side' },
+			{ displayName: 'Folder Name or ID', name: 'folder', type: 'options', typeOptions: { loadOptionsMethod: 'getFolders' }, default: '', description: 'A media library folder for the new image; empty: the image’s own folder. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.' },
+			{ displayName: 'Margin (%)', name: 'padding', type: 'number', typeOptions: { minValue: 0, maxValue: 30 }, default: 8, description: 'The margin around the image, in percent of the result’s short side' },
+			{ displayName: 'Replace on the Draft', name: 'replace', type: 'boolean', default: false, description: 'Whether the result takes the image’s place on its draft (Image ID is then a draft media ID)' },
+			{ displayName: 'Shadow', name: 'shadow', type: 'options', options: [{ name: 'None', value: 'none' }, { name: 'Soft', value: 'soft' }, { name: 'Strong', value: 'strong' }], default: 'soft' },
+			{
+				displayName: 'Shape', name: 'shape', type: 'options', default: 'auto',
+				options: [
+					{ name: '1:1', value: '1:1' },
+					{ name: '16:9', value: '16:9' },
+					{ name: '4:5', value: '4:5' },
+					{ name: '9:16', value: '9:16' },
+					{ name: 'Background’s Own', value: 'background' },
+					{ name: 'Equal Margins', value: 'auto' },
+				],
+			},
 		],
 	},
 ];

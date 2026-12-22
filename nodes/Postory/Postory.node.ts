@@ -227,6 +227,20 @@ async function run(
 			if (String(options.folder ?? '').trim()) body.folder = String(options.folder).trim();
 			return postoryApiRequest.call(this, 'POST', '/videos/frame', body);
 		}
+		if (operation === 'putOnBackground') {
+			const options = this.getNodeParameter('backgroundOptions', i, {}) as IDataObject;
+			const body: IDataObject = { image_id: required.call(this, 'backgroundImageId', i) };
+			const background = String(this.getNodeParameter('background', i, '') ?? '').trim();
+			if (background) body.background = background;
+			// 0 is a value of its own here: no margin, square corners.
+			if (options.padding !== undefined) body.padding = Number(options.padding);
+			if (options.corners !== undefined) body.corners = Number(options.corners);
+			if (options.shape) body.shape = options.shape;
+			if (options.shadow) body.shadow = options.shadow;
+			if (options.replace) body.replace = true;
+			if (String(options.folder ?? '').trim()) body.folder = String(options.folder).trim();
+			return postoryApiRequest.call(this, 'POST', '/images/background', body);
+		}
 		if (operation === 'editAudio') {
 			const rows = ((this.getNodeParameter('audioParts', i, {}) as IDataObject).part ?? []) as IDataObject[];
 			const parts = rows.map((row) => {

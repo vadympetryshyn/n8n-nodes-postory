@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 — Put an image on a background
+
+- Media → **Put on Background**: a screenshot or picture on your own or a ready-made background, with margins, round
+  corners and a shadow. A new image in the media library, or in the image's place on its draft; free.
+
 ## 2026-12-22 — Performance for today, yesterday or any dates
 
 - Analytics → **Get Performance**: Days 1 is today so far; **Since** and **Until** take dates in place of Days, so a
