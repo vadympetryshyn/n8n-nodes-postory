@@ -49,6 +49,59 @@ function problemOf(error: unknown): IDataObject | undefined {
 	return undefined;
 }
 
+/** What a refusal says as facts, kept on the thrown error (re-wrapping hands the same error back). */
+export interface RefusalFacts {
+	/** The account's owner must open the saved draft and confirm it (TikTok): the draft has to stay. */
+	needsOwner?: boolean;
+	/** Some account's post went out, is on its way or may have: the draft has to stay. */
+	unsettled?: boolean;
+	/** The words of `description` that say the draft is saved: untrue once the step deletes it. */
+	savedNote?: string;
+}
+
+export function savedNote(postId?: string): string {
+	return `. The post is saved as a draft in Postory${postId ? `: ${postId}` : ''}`;
+}
+
+/** The issues of a problem, a preflight entry or a delivery line (there under `error`). */
+function issuesOf(entry: IDataObject): IDataObject[] {
+	const issues = entry.issues ?? (entry.error as IDataObject | undefined)?.issues;
+	return Array.isArray(issues) ? (issues as IDataObject[]) : [];
+}
+
+/** The issue that waits for the account's owner to confirm the post on its preview page. */
+export function ownerIssue(entry: IDataObject): IDataObject | undefined {
+	return [entry, (entry.error ?? {}) as IDataObject, ...issuesOf(entry)].find((one) => one.code === 'tiktok_consent_required');
+}
+
+/** Refusals of an account whose post went out, is on its way, or ended with no clear answer. */
+const UNSETTLED = new Set([
+	'already_published', 'already_publishing', 'already_scheduled', 'outcome_unconfirmed', 'partial_delivery', 'timeout', 'internal_error',
+]);
+
+/** Whether a problem or a delivery line leaves open that its post went out. */
+export function isUnsettled(entry: IDataObject): boolean {
+	return UNSETTLED.has(String(((entry.error ?? entry) as IDataObject).code));
+}
+
+/** The headline of a schedule no account confirmed. */
+export function noneScheduled(lines: IDataObject[]): string {
+	return lines.some(isUnsettled) ? 'The post may have been scheduled: check your calendar before you run this again' : 'Nothing was scheduled';
+}
+
+/** Each account that stands in the way, as a person reads it. */
+export function accountReasons(entries: IDataObject[]): string {
+	return entries
+		.map((entry) => {
+			const error = (entry.error ?? entry) as IDataObject;
+			const why =
+				issuesOf(entry).map((issue) => String(issue.message ?? issue.code)).join('; ') ||
+				String(error.message ?? error.code ?? 'refused');
+			return entry.label ? `${String(entry.label)}: ${why}` : why;
+		})
+		.join(' · ');
+}
+
 /** A Postory problem+json refusal as an n8n error a person can act on. */
 function apiError(this: Context, error: unknown): NodeApiError {
 	const problem = problemOf(error);
@@ -83,9 +136,11 @@ function apiError(this: Context, error: unknown): NodeApiError {
 		})
 		.filter((m) => m);
 	if (reasons.length) description = `${description}. ${reasons.join('; ')}`;
+	const entries = [problem];
 	const preflight = problem.preflight as IDataObject | undefined;
 	if (preflight && typeof preflight === 'object') {
 		const lines = Array.isArray(preflight.deliveries) ? (preflight.deliveries as IDataObject[]) : [preflight];
+		entries.push(...lines);
 		const why = lines
 			.filter((line) => line.ok === false || (!line.confirmation_token && line.ok !== true))
 			.map((line) => {
@@ -95,6 +150,13 @@ function apiError(this: Context, error: unknown): NodeApiError {
 			})
 			.filter((m) => m);
 		if (why.length) description = `${description}. ${why.join(' · ')}`;
+	}
+	// A schedule to several accounts, all refused: why is on each account's line.
+	const refused = (Array.isArray(problem.deliveries) ? (problem.deliveries as IDataObject[]) : []).filter((line) => line.ok === false);
+	if (refused.length) {
+		entries.push(...refused);
+		message = noneScheduled(refused);
+		description = `${description}. ${accountReasons(refused)}`;
 	}
 	// These two speak to an API caller (a field to pass, an object to read); here a person reads them in n8n.
 	const savedAs = typeof problem.post_id === 'string' ? problem.post_id : undefined;
@@ -109,16 +171,18 @@ function apiError(this: Context, error: unknown): NodeApiError {
 			httpCode: String(problem.status ?? ''),
 		});
 	}
+	const facts: RefusalFacts = { needsOwner: entries.some((entry) => ownerIssue(entry)), unsettled: entries.some(isUnsettled) };
 	if (code === 'preflight_failed') {
 		message = 'Nothing went out: the post cannot be published or scheduled as it is';
-		description = `${description.replace(/\.$/, '')}. The post is saved as a draft in Postory${savedAs ? `: ${savedAs}` : ''}`;
+		facts.savedNote = savedNote(savedAs);
+		description = `${description.replace(/\.$/, '')}${facts.savedNote}`;
 	}
 	if (problem.hint) description = `${description}. ${String(problem.hint)}`;
-	return new NodeApiError(this.getNode(), problem as JsonObject, {
+	return Object.assign(new NodeApiError(this.getNode(), problem as JsonObject, {
 		message,
 		description,
 		httpCode: String(problem.status ?? ''),
-	});
+	}), facts);
 }
 
 /** One call to Postory's public API v1 (`path` starts with `/`). */
@@ -292,6 +356,14 @@ function platformOf(answer: IDataObject, line: IDataObject): unknown {
 	return accounts.find((account) => account.platform && account.connection_id === line.connection_id)?.platform;
 }
 
+/** Why a delivery line was refused, for a workflow to act on: the code and, when its owner must confirm it, the page. */
+function refusalOf(line: IDataObject): IDataObject {
+	const error = line.error as IDataObject;
+	const issue = ownerIssue(line) ?? issuesOf(line)[0] ?? error;
+	const code = issue.code ?? error.code;
+	return { ...(code ? { code } : {}), ...(issue.preview_url ? { preview_url: issue.preview_url } : {}) };
+}
+
 /** The fields most workflows read, for the Simplify switch. */
 export function simplifyPost(answer: IDataObject): IDataObject {
 	const keep = [
@@ -328,7 +400,7 @@ export function simplifyPost(answer: IDataObject): IDataObject {
 			platform: platformOf(answer, d),
 			connection_id: d.connection_id,
 			permalink: d.permalink,
-			...(d.error ? { error: (d.error as IDataObject).message } : {}),
+			...(d.error ? { error: (d.error as IDataObject).message, ...refusalOf(d) } : {}),
 		}));
 	}
 	if (!out.deliveries && out.scheduled_post_id) {

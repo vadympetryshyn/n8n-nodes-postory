@@ -298,6 +298,7 @@ const postFields: INodeProperties[] = [
 				name: 'binaryProperties',
 				type: 'string',
 				default: '',
+				displayOptions: { show: { '/operation': ['create'] } },
 				placeholder: 'data',
 				description: 'Comma-separated input binary fields to upload and attach to the first post',
 			},
@@ -306,6 +307,7 @@ const postFields: INodeProperties[] = [
 				name: 'mediaUrls',
 				type: 'string',
 				default: '',
+				displayOptions: { show: { '/operation': ['create'] } },
 				description: 'Comma-separated public URLs of images, videos or audio to attach to the first post',
 			},
 			{

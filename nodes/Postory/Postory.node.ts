@@ -8,7 +8,9 @@ import type {
 } from 'n8n-workflow';
 import { NodeApiError, NodeConnectionTypes, NodeOperationError, sleep } from 'n8n-workflow';
 
+import type { RefusalFacts } from './GenericFunctions';
 import {
+	accountReasons,
 	getAccounts,
 	getAccountsOrDefault,
 	getAccountsOrNew,
@@ -18,8 +20,12 @@ import {
 	getPostTypes,
 	getSets,
 	getTextModels,
+	isUnsettled,
+	noneScheduled,
+	ownerIssue,
 	postoryApiRequest,
 	postoryApiRequestAllItems,
+	savedNote,
 	simplifyPost,
 	toParts,
 	USER_AGENT,
@@ -562,9 +568,13 @@ function postBody(this: IExecuteFunctions, fields: IDataObject, i: number): IDat
 	return body;
 }
 
-/** Postory (or the node itself) said no, and nothing was done. */
+type Refusal = RefusalFacts & { message: string; description?: string | null; httpCode?: string | null };
+
+/** Postory (or the node itself) said no, and nothing was done. A timeout (408 too), a 5xx or a lost answer is no refusal. */
 function refused(error: unknown): boolean {
-	return error instanceof NodeOperationError || /^4\d\d$/.test(String((error as { httpCode?: string }).httpCode ?? ''));
+	const { unsettled, httpCode } = error as Refusal;
+	if (unsettled) return false;
+	return error instanceof NodeOperationError || (/^4\d\d$/.test(String(httpCode ?? '')) && String(httpCode) !== '408');
 }
 
 async function createPost(this: IExecuteFunctions, i: number): Promise<IDataObject> {
@@ -613,8 +623,15 @@ async function createPost(this: IExecuteFunctions, i: number): Promise<IDataObje
 		}
 	} catch (error) {
 		// A refused step leaves no draft behind: an hourly workflow would add one more on each run. An unclear
-		// end (a timeout, a 5xx) keeps it: the post may have gone out.
-		if (refused(error)) {
+		// end (a timeout, a 5xx) keeps it: the post may have gone out. So does one its owner must open and confirm.
+		const facts = error as Refusal;
+		const why = String(facts.description ?? '').replace(facts.savedNote ?? '', '');
+		if (!refused(error)) {
+			facts.description = `${why ? `${why}. ` : ''}The post is kept in Postory: ${postId}`;
+		} else if (facts.needsOwner) {
+			facts.description = `${why}${savedNote(postId)}`;
+		} else {
+			facts.description = why;
 			await postoryApiRequest.call(this, 'DELETE', `/drafts/${encodeURIComponent(postId)}`).catch(() => undefined);
 		}
 		if (error instanceof NodeOperationError) throw new NodeOperationError(this.getNode(), error, { itemIndex: i });
@@ -635,20 +652,6 @@ function replyNotSent(this: IExecuteFunctions, lines: unknown, i: number): NodeO
 	});
 }
 
-/** Each account that stands in the way, as a person reads it. */
-function accountReasons(entries: IDataObject[]): string {
-	return entries
-		.map((entry) => {
-			const issues = Array.isArray(entry.issues) ? (entry.issues as IDataObject[]) : [];
-			const error = (entry.error ?? entry) as IDataObject;
-			const why =
-				issues.map((issue) => String(issue.message ?? issue.code)).join('; ') ||
-				String(error.message ?? error.code ?? 'refused');
-			return entry.label ? `${String(entry.label)}: ${why}` : why;
-		})
-		.join(' · ');
-}
-
 /** Queue a saved post. Several accounts answer one line each: nothing queued is an error, some is `partially_scheduled`. */
 async function schedule(this: IExecuteFunctions, postId: string, scheduledAt: string, i: number, own: string[] = []): Promise<IDataObject> {
 	if (own.length > 1) {
@@ -665,10 +668,10 @@ async function schedule(this: IExecuteFunctions, postId: string, scheduledAt: st
 	const lines = answer.deliveries as IDataObject[];
 	const refused = lines.filter((line) => line.ok === false);
 	if (refused.length === lines.length) {
-		throw new NodeOperationError(this.getNode(), 'Nothing was scheduled', {
+		throw Object.assign(new NodeOperationError(this.getNode(), noneScheduled(refused), {
 			itemIndex: i,
 			description: accountReasons(refused),
-		});
+		}), { needsOwner: refused.some((line) => ownerIssue(line)), unsettled: refused.some(isUnsettled) });
 	}
 	return { ...answer, status: refused.length ? 'partially_scheduled' : 'scheduled' };
 }
@@ -683,13 +686,14 @@ async function publishNow(this: IExecuteFunctions, postId: string, i: number, ow
 	const entries = Array.isArray(preflight.deliveries) ? (preflight.deliveries as IDataObject[]) : [preflight];
 	const blocked = entries.filter((entry) => !entry.confirmation_token);
 	if (blocked.length) {
-		throw new NodeOperationError(this.getNode(), 'Nothing was published: the post cannot go out as it is', {
+		const needsOwner = blocked.some((entry) => ownerIssue(entry));
+		throw Object.assign(new NodeOperationError(this.getNode(), 'Nothing was published: the post cannot go out as it is', {
 			itemIndex: i,
-			description: accountReasons(blocked),
-		});
+			description: `${accountReasons(blocked)}${needsOwner && entries.length > 1 ? '. No other account was published' : ''}`,
+		}), { needsOwner });
 	}
 	if (own.length) refuseOthers.call(this, entries, own, i);
-	return publishWith.call(this, postId, entries);
+	return publishWith.call(this, postId, entries, i);
 }
 
 /** The post goes only to the accounts it was saved for: all of them disconnected since, it would go to another one. */
@@ -700,11 +704,14 @@ function refuseOthers(this: IExecuteFunctions, entries: IDataObject[], own: stri
 	});
 }
 
-/** Publish on each token. One account's refusal does not undo the others; all refused is the error. */
-async function publishWith(this: IExecuteFunctions, postId: string, entries: IDataObject[]): Promise<IDataObject> {
+/**
+ * Publish on each token. One account's refusal does not undo the others; none sent is the error, which says what
+ * happened to each. An account with no clear answer is `unknown`, never `failed`: its post may have gone out.
+ */
+async function publishWith(this: IExecuteFunctions, postId: string, entries: IDataObject[], i: number): Promise<IDataObject> {
 	const results: IDataObject[] = [];
 	let sent = 0;
-	let failure: unknown;
+	const failures: Array<{ label: unknown; error: Refusal }> = [];
 	for (const entry of entries) {
 		try {
 			const result = await postoryApiRequest.call(this, 'POST', `/drafts/${postId}/publish`, {
@@ -713,15 +720,33 @@ async function publishWith(this: IExecuteFunctions, postId: string, entries: IDa
 			results.push({ ...(entry.connection_id ? { connection_id: entry.connection_id } : {}), ...result });
 			sent++;
 		} catch (error) {
-			failure = error;
-			const { message, description } = error as { message: string; description?: string };
-			results.push({ connection_id: entry.connection_id, status: 'failed', error: { message, description } });
+			failures.push({ label: entry.label, error: error as Refusal });
+			const { message, description } = error as Refusal;
+			results.push({ connection_id: entry.connection_id, status: refused(error) ? 'failed' : 'unknown', error: { message, description } });
 		}
 	}
-	if (!sent) throw failure;
+	if (!sent && failures.length === 1) throw failures[0].error;
+	if (!sent) throw nothingPublished.call(this, failures, i);
 	if (results.length === 1) return results[0];
 	const statuses = [...new Set(results.map((result) => String(result.status)))];
 	return { post_id: decodeURIComponent(postId), status: statuses.length === 1 ? statuses[0] : 'mixed', deliveries: results };
+}
+
+/** The error of a publish to several accounts that none confirmed: each one's own end, and whether any may have gone out. */
+function nothingPublished(this: IExecuteFunctions, failures: Array<{ label: unknown; error: Refusal }>, i: number): NodeOperationError {
+	const unsettled = failures.some(({ error }) => !refused(error));
+	const lines = failures.map(({ label, error }) => {
+		const why = String(error.description ?? '').replace(error.savedNote ?? '', '');
+		const said = why && why !== error.message ? `${error.message}. ${why}` : error.message;
+		return { label, error: { message: `${refused(error) ? 'not published' : 'may have been published'}: ${said}` } } as IDataObject;
+	});
+	return Object.assign(
+		new NodeOperationError(this.getNode(), unsettled ? 'The post may have been published: check your accounts before you run this again' : 'Nothing was published', {
+			itemIndex: i,
+			description: accountReasons(lines),
+		}),
+		{ unsettled, needsOwner: failures.some(({ error }) => error.needsOwner) },
+	);
 }
 
 /** Presign → PUT the bytes to storage → attach to the post. */

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-24 — A TikTok post waits for you as a draft
+
+- Post → **Create** with media for a TikTok account keeps the draft when TikTok asks the account's owner to confirm the
+  post, so the link in the error opens it; before, the step deleted that draft. Any other refusal still leaves none.
+- A post refused by every one of several accounts says why for each, with TikTok's link.
+- When some accounts are scheduled and others are not, each refused one carries its `code` and, for TikTok, the
+  `preview_url` to confirm it.
+- **Publish Now** to several accounts keeps the draft when any of them gave no clear answer (a timeout, a server error), as
+  its post may have gone out; the error says what happened to each account. Where others were sent, such an account
+  reads `unknown`, not `failed`.
+- Post → **Update** no longer shows Media URLs and Media Binary Properties, which it never used: attach media with
+  Media → **Attach From URL** or **Upload**.
+
 ## 2026-12-22 — Put an image on a background
 
 - Media → **Put on Background**: a screenshot or picture on your own or a ready-made background, with margins, round
