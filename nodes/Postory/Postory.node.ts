@@ -22,10 +22,8 @@ import {
 	getTextModels,
 	isUnsettled,
 	noneScheduled,
-	ownerIssue,
 	postoryApiRequest,
 	postoryApiRequestAllItems,
-	savedNote,
 	simplifyPost,
 	toParts,
 	USER_AGENT,
@@ -623,13 +621,11 @@ async function createPost(this: IExecuteFunctions, i: number): Promise<IDataObje
 		}
 	} catch (error) {
 		// A refused step leaves no draft behind: an hourly workflow would add one more on each run. An unclear
-		// end (a timeout, a 5xx) keeps it: the post may have gone out. So does one its owner must open and confirm.
+		// end (a timeout, a 5xx) keeps it: the post may have gone out.
 		const facts = error as Refusal;
 		const why = String(facts.description ?? '').replace(facts.savedNote ?? '', '');
 		if (!refused(error)) {
 			facts.description = `${why ? `${why}. ` : ''}The post is kept in Postory: ${postId}`;
-		} else if (facts.needsOwner) {
-			facts.description = `${why}${savedNote(postId)}`;
 		} else {
 			facts.description = why;
 			await postoryApiRequest.call(this, 'DELETE', `/drafts/${encodeURIComponent(postId)}`).catch(() => undefined);
@@ -671,7 +667,7 @@ async function schedule(this: IExecuteFunctions, postId: string, scheduledAt: st
 		throw Object.assign(new NodeOperationError(this.getNode(), noneScheduled(refused), {
 			itemIndex: i,
 			description: accountReasons(refused),
-		}), { needsOwner: refused.some((line) => ownerIssue(line)), unsettled: refused.some(isUnsettled) });
+		}), { unsettled: refused.some(isUnsettled) });
 	}
 	return { ...answer, status: refused.length ? 'partially_scheduled' : 'scheduled' };
 }
@@ -686,11 +682,10 @@ async function publishNow(this: IExecuteFunctions, postId: string, i: number, ow
 	const entries = Array.isArray(preflight.deliveries) ? (preflight.deliveries as IDataObject[]) : [preflight];
 	const blocked = entries.filter((entry) => !entry.confirmation_token);
 	if (blocked.length) {
-		const needsOwner = blocked.some((entry) => ownerIssue(entry));
-		throw Object.assign(new NodeOperationError(this.getNode(), 'Nothing was published: the post cannot go out as it is', {
+		throw new NodeOperationError(this.getNode(), 'Nothing was published: the post cannot go out as it is', {
 			itemIndex: i,
-			description: `${accountReasons(blocked)}${needsOwner && entries.length > 1 ? '. No other account was published' : ''}`,
-		}), { needsOwner });
+			description: accountReasons(blocked),
+		});
 	}
 	if (own.length) refuseOthers.call(this, entries, own, i);
 	return publishWith.call(this, postId, entries, i);
@@ -745,7 +740,7 @@ function nothingPublished(this: IExecuteFunctions, failures: Array<{ label: unkn
 			itemIndex: i,
 			description: accountReasons(lines),
 		}),
-		{ unsettled, needsOwner: failures.some(({ error }) => error.needsOwner) },
+		{ unsettled },
 	);
 }
 

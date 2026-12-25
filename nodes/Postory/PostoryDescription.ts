@@ -315,7 +315,7 @@ const postFields: INodeProperties[] = [
 				name: 'networkSettings',
 				type: 'json',
 				default: '{}',
-				description: 'Per-account settings keyed by account ID, e.g. a YouTube title. Get Networks and Postory’s API docs list them.',
+				description: 'Per-account settings keyed by account ID, e.g. a YouTube title or who can view a TikTok post. Get Networks and Postory’s API docs list them.',
 			},
 			{
 				displayName: 'Per-Account Texts',

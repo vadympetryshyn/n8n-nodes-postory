@@ -51,8 +51,6 @@ function problemOf(error: unknown): IDataObject | undefined {
 
 /** What a refusal says as facts, kept on the thrown error (re-wrapping hands the same error back). */
 export interface RefusalFacts {
-	/** The account's owner must open the saved draft and confirm it (TikTok): the draft has to stay. */
-	needsOwner?: boolean;
 	/** Some account's post went out, is on its way or may have: the draft has to stay. */
 	unsettled?: boolean;
 	/** The words of `description` that say the draft is saved: untrue once the step deletes it. */
@@ -67,11 +65,6 @@ export function savedNote(postId?: string): string {
 function issuesOf(entry: IDataObject): IDataObject[] {
 	const issues = entry.issues ?? (entry.error as IDataObject | undefined)?.issues;
 	return Array.isArray(issues) ? (issues as IDataObject[]) : [];
-}
-
-/** The issue that waits for the account's owner to confirm the post on its preview page. */
-export function ownerIssue(entry: IDataObject): IDataObject | undefined {
-	return [entry, (entry.error ?? {}) as IDataObject, ...issuesOf(entry)].find((one) => one.code === 'tiktok_consent_required');
 }
 
 /** Refusals of an account whose post went out, is on its way, or ended with no clear answer. */
@@ -171,7 +164,7 @@ function apiError(this: Context, error: unknown): NodeApiError {
 			httpCode: String(problem.status ?? ''),
 		});
 	}
-	const facts: RefusalFacts = { needsOwner: entries.some((entry) => ownerIssue(entry)), unsettled: entries.some(isUnsettled) };
+	const facts: RefusalFacts = { unsettled: entries.some(isUnsettled) };
 	if (code === 'preflight_failed') {
 		message = 'Nothing went out: the post cannot be published or scheduled as it is';
 		facts.savedNote = savedNote(savedAs);
@@ -356,12 +349,11 @@ function platformOf(answer: IDataObject, line: IDataObject): unknown {
 	return accounts.find((account) => account.platform && account.connection_id === line.connection_id)?.platform;
 }
 
-/** Why a delivery line was refused, for a workflow to act on: the code and, when its owner must confirm it, the page. */
+/** Why a delivery line was refused, for a workflow to act on: the code. */
 function refusalOf(line: IDataObject): IDataObject {
 	const error = line.error as IDataObject;
-	const issue = ownerIssue(line) ?? issuesOf(line)[0] ?? error;
-	const code = issue.code ?? error.code;
-	return { ...(code ? { code } : {}), ...(issue.preview_url ? { preview_url: issue.preview_url } : {}) };
+	const code = issuesOf(line)[0]?.code ?? error.code;
+	return code ? { code } : {};
 }
 
 /** The fields most workflows read, for the Simplify switch. */

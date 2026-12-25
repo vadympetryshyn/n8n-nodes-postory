@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-25 — TikTok posts go out with no confirmation step
+
+- Publishing or scheduling to TikTok no longer stops for a confirmation link: the post takes its TikTok settings from
+  **Network Settings**, or from your last choice for that account. The first time, choose who can view it
+  (`privacy_level`); without it the step says so and leaves no draft.
+
 ## 2026-12-24 — A TikTok post waits for you as a draft
 
 - Post → **Create** with media for a TikTok account keeps the draft when TikTok asks the account's owner to confirm the
