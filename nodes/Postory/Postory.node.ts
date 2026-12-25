@@ -217,6 +217,12 @@ async function run(
 			const answer = await publishNow.call(this, postId(), i);
 			return simplify() ? simplifyPost(answer) : answer;
 		}
+		if (operation === 'comment') {
+			return postoryApiRequest.call(this, 'POST', `/posts/${postId()}/comment-on-network`, {
+				text: required.call(this, 'commentText', i),
+				delay_seconds: Math.round((this.getNodeParameter('commentDelay', i, 0) as number) * 60),
+			});
+		}
 		if (operation === 'archive') return postoryApiRequest.call(this, 'POST', `/drafts/${postId()}/archive`);
 	}
 

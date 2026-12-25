@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25 — Comment on a published post
+
+- Post → **Comment**: your own comment under a post that already went out, at once or up to two hours later, on every
+  account whose network takes comments. The answer says when each goes out (`added`) and which take none (`skipped`).
+
 ## 2026-12-25 — TikTok posts go out with no confirmation step
 
 - Publishing or scheduling to TikTok no longer stops for a confirmation link: the post takes its TikTok settings from
