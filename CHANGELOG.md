@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 — Generate Post shows each model's price
+
+- Post → **Generate Post**: the Model list says what each model costs, a request and each post it writes. The model you
+  pick now runs the whole request, so the price goes by it.
+
 ## 2026-12-25 — Comment on a published post
 
 - Post → **Comment**: your own comment under a post that already went out, at once or up to two hours later, on every

@@ -296,10 +296,20 @@ export async function getNetworks(this: ILoadOptionsFunctions): Promise<INodePro
 
 const DEFAULT_CHOICE = { name: 'Default', value: '' };
 
-/** The text models Generate Post writes with. */
+/** "10 credits a request, +2 a post": what Generate Post costs on a model; none where the answer has no price. */
+function textModelPrice(credits?: IDataObject): string | undefined {
+	if (typeof credits?.request !== 'number' || typeof credits.post !== 'number' || credits.request + credits.post === 0) return undefined;
+	return `${credits.request} ${credits.request === 1 ? 'credit' : 'credits'} a request, +${credits.post} a post`;
+}
+
+/** The text models Generate Post writes with, each with its price. */
 export async function getTextModels(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
 	const answer = await postoryApiRequest.call(this, 'GET', '/generation-options');
-	return [DEFAULT_CHOICE, ...((answer.models as IDataObject[]) ?? []).map((m) => ({ name: String(m.name ?? m.slug), value: String(m.slug) }))];
+	return [DEFAULT_CHOICE, ...((answer.models as IDataObject[]) ?? []).map((m) => ({
+		name: String(m.name ?? m.slug),
+		value: String(m.slug),
+		description: textModelPrice(m.credits as IDataObject | undefined),
+	}))];
 }
 
 /** The models Generate Image draws with. */
