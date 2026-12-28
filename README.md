@@ -87,6 +87,8 @@ Ready-made templates in [`templates/`](templates/) (import the JSON into n8n, th
 - Replies inbox: AI sorts each new comment and drafts an answer → approve in Telegram → answered and logged in Google
   Sheets, with an alert when a post fails
 - AI Agent chat that plans and schedules a week of posts
+- Idea list in Google Sheets: AI picks today's idea by what performed best, writes a post with an image → approve in
+  Telegram → queued or archived, the sheet marked
 
 ## Notes
 

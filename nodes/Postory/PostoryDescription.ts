@@ -706,7 +706,7 @@ const aiFields: INodeProperties[] = [
 			{ displayName: 'Aspect Ratio', name: 'aspect_ratio', type: 'string', default: '', placeholder: '16:9' },
 			{ displayName: 'Attach to Post ID', name: 'post_id', type: 'string', default: '', description: 'Put the result on this post' },
 			{ displayName: 'Continue Video ID', name: 'continue_video', type: 'string', default: '', description: 'Video only: a media library asset ID of a video this clip continues from its end, one video in parts (then join them with Edit Video). It keeps that video\'s model, shape and resolution unless set; the prompt says only what happens next. Never with a start image.' },
-			{ displayName: 'Duration (Seconds)', name: 'duration', type: 'number', default: 0, description: 'Video only' },
+			{ displayName: 'Duration (Seconds)', name: 'duration', type: 'number', default: 0, description: 'Video only; 0: Auto, as long as the prompt needs' },
 			{ displayName: 'Example Image IDs', name: 'example_images', type: 'string', default: '', description: 'Image only: media library asset IDs (or a post\'s media IDs), comma-separated: images whose look and layout it copies, keeping none of their subject' },
 			{ displayName: 'Image IDs to Change', name: 'images', type: 'string', default: '', description: 'Image only: media library asset IDs (or a post\'s media IDs), comma-separated: the images it changes, e.g. "make it darker"; up to 3 with elements\' images' },
 			{ displayName: 'Max Credits', name: 'max_credits', type: 'number', default: 0, description: 'Do not start when the price is higher (0: no cap)' },

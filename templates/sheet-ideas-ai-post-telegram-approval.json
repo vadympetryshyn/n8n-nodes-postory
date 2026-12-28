@@ -1,0 +1,858 @@
+{
+  "name": "Pick ideas from Google Sheets by past performance and approve Postory AI posts in Telegram",
+  "nodes": [
+    {
+      "id": "289180d1-8ff0-5511-8de6-05bea0b91af5",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -700,
+        -420
+      ],
+      "parameters": {
+        "width": 620,
+        "height": 980,
+        "content": "## Pick today's post from your idea list, using what performed best\n\n### How it works\n1. Every weekday morning it reads the unused ideas in your Google Sheet.\n2. **Postory** returns your last 30 days: totals, best posts and best hours.\n3. OpenAI picks the one idea most likely to work and explains why.\n4. **Postory** writes the post and draws an image.\n5. You approve or decline in **Telegram**. Approved posts go to the next free slot, declined ones are archived, and the sheet is updated.\n\n### Setup\n- [ ] Make a sheet with the columns **idea**, **notes**, **status** and **post**; pick it in both Sheets nodes.\n- [ ] Add a **Postory API** credential (postory.io → Settings → API keys, with *Publish & schedule*) to every Postory node. New accounts start with a 7-day free trial.\n- [ ] Add **OpenAI**, **Google Sheets** and **Telegram** credentials.\n- [ ] Write your audience, tone and chat ID in **Settings**.\n- [ ] Pick your accounts in **Write post with image** (empty means your default account).\n\n### Customization\nChange the schedule, or the days of history in **Settings**. The post and its image cost Postory credits; **Max Credits** caps a run."
+      }
+    },
+    {
+      "id": "0f40155b-31ed-5415-8e60-77145f7f15b8",
+      "name": "Section 1 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -420
+      ],
+      "parameters": {
+        "width": 1520,
+        "height": 860,
+        "content": "## Read the idea list\nUnused rows only. Tells you when the list runs out.",
+        "color": 7
+      }
+    },
+    {
+      "id": "ce841213-7e1a-5c81-b05e-3fd4e4751b56",
+      "name": "Section 2 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        -420
+      ],
+      "parameters": {
+        "width": 700,
+        "height": 860,
+        "content": "## Choose with your results\nRecent performance guides which idea goes today.",
+        "color": 7
+      }
+    },
+    {
+      "id": "ecfba237-3cba-55d4-aafa-5e2e12c61df4",
+      "name": "Section 3 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        -420
+      ],
+      "parameters": {
+        "width": 700,
+        "height": 860,
+        "content": "## Write post and image\nIf Postory refuses, you get the reason in Telegram.",
+        "color": 7
+      }
+    },
+    {
+      "id": "1a971c36-7bf7-5445-8142-abd604538975",
+      "name": "Section 4 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2980,
+        -420
+      ],
+      "parameters": {
+        "width": 920,
+        "height": 860,
+        "content": "## Approve in Telegram\nWaits for your decision, then handles one post at a time.",
+        "color": 7
+      }
+    },
+    {
+      "id": "28dbf9e4-96b5-5d43-a3cb-6fd193014595",
+      "name": "Section 5 note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3940,
+        -420
+      ],
+      "parameters": {
+        "width": 480,
+        "height": 860,
+        "content": "## Queue and record\nQueues or archives, then marks the idea as used.",
+        "color": 7
+      }
+    },
+    {
+      "id": "3962930b-f6eb-53ec-9e19-4ff2507dbefb",
+      "name": "Every weekday morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1-5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ef02b5eb-9ccb-501a-9ebf-bc36087431ed",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "audience",
+              "value": "Founders and marketers of small online businesses",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "tone",
+              "value": "Friendly and concrete, short sentences, no hashtags",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "days",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "a4",
+              "name": "telegramChatId",
+              "value": "YOUR_TELEGRAM_CHAT_ID",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "efc14c9b-f9d9-5327-8f45-2cd0aed34847",
+      "name": "Read ideas",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "4ead47b7-9644-5980-9410-96d62dc0fa97",
+      "name": "Keep unused ideas",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f1",
+              "leftValue": "={{ $json.idea }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            },
+            {
+              "id": "f2",
+              "leftValue": "={{ $json.status }}",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "7fdfcc02-739d-54e8-8e6d-f81a699c2c63",
+      "name": "Gather ideas",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "ideas",
+        "options": {}
+      }
+    },
+    {
+      "id": "936a955b-8e03-5911-92fc-534bb8a2e580",
+      "name": "Ideas left?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.ideas.filter(i => i.idea).length }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "04f7752c-014d-5cd6-8c81-38da0b2b99a3",
+      "name": "Tell me the list is empty",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        200
+      ],
+      "parameters": {
+        "chatId": "={{ $('Settings').item.json.telegramChatId }}",
+        "text": "Your content idea sheet has no unused ideas. Add some and tomorrow's post comes from them.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "b762efe5-865c-5963-97c5-52610186dca2",
+      "name": "Get performance",
+      "type": "n8n-nodes-postory.postory",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        0
+      ],
+      "parameters": {
+        "resource": "analytics",
+        "operation": "getPerformance",
+        "days": "={{ $('Settings').item.json.days }}"
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "7a7c341f-12ea-5fcf-b801-d27bca771c7c",
+      "name": "Pick an idea",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1780,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "={{ 'You plan social posts for this audience: ' + $('Settings').item.json.audience + '.\\n\\nPick the ONE idea from the list to post today. Prefer the idea closest to what already earns engagement in the best posts below. With no results yet, pick the most useful one for the audience.\\n\\nIdeas:\\n' + $('Gather ideas').item.json.ideas.map(i => i.row_number + '. ' + i.idea + (i.notes ? ' (' + i.notes + ')' : '')).join('\\n') + '\\n\\nRecent results (totals, best and worst posts):\\n' + JSON.stringify({ totals: $json.totals, top: $json.top, accounts: $json.accounts }).slice(0, 5000) + '\\n\\nAnswer with the row number of the idea, one line on why, and the angle the post should take.' }}"
+      }
+    },
+    {
+      "id": "8e13aefc-8be7-5a6d-81ec-eb14c571fdf5",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1760,
+        220
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      }
+    },
+    {
+      "id": "e8b62cc7-772f-5eb4-8c6f-6545f68bade7",
+      "name": "Choice format",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1960,
+        220
+      ],
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"row_number\": 3,\n  \"reason\": \"How-to posts got the most replies this month\",\n  \"angle\": \"Show the three steps with one concrete example\"\n}"
+      }
+    },
+    {
+      "id": "58e5b31f-2ae7-51ff-95af-a89bf53f9c16",
+      "name": "Write post with image",
+      "type": "n8n-nodes-postory.postory",
+      "typeVersion": 1,
+      "position": [
+        2320,
+        0
+      ],
+      "parameters": {
+        "resource": "ai",
+        "operation": "generatePost",
+        "request": "={{ 'Write a post about this idea: ' + $('Gather ideas').item.json.ideas.find(i => i.row_number === Number($json.output.row_number)).idea + '. Angle: ' + $json.output.angle + '. Audience: ' + $('Settings').item.json.audience + '. Tone: ' + $('Settings').item.json.tone }}",
+        "postOptions": {
+          "image": true,
+          "max_credits": 60
+        },
+        "wait": true,
+        "timeout": 300
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "1b0e6480-1824-556d-a213-01eac8452cdf",
+      "name": "Post written?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2540,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c2",
+              "leftValue": "={{ ($json.drafts ?? []).length }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6254c053-d3fd-50b4-9f36-f2004d728604",
+      "name": "Tell me it failed",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2760,
+        200
+      ],
+      "parameters": {
+        "chatId": "={{ $('Settings').item.json.telegramChatId }}",
+        "text": "={{ 'Postory could not write today\\'s post.\\n' + ($json.error ?? 'unknown error') + ($json.details ? '\\n' + $json.details : '') }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "dd95d252-ae37-5dd1-9b6a-86418eb69d2b",
+      "name": "Ask me in Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3040,
+        -40
+      ],
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Settings').item.json.telegramChatId }}",
+        "message": "={{ 'Today\\'s post\\nWhy this idea: ' + $('Pick an idea').item.json.output.reason + '\\n\\n' + ($json.drafts ?? []).map(d => '— ' + (d.accounts ?? []).map(a => a.label ?? a.platform).join(', ') + ':\\n' + (d.accounts?.[0]?.parts ?? []).map(p => p.text).join('\\n')).join('\\n\\n') + '\\n\\nSee it with its image: ' + ($json.drafts?.[0]?.url ?? 'https://postory.io/calendar') }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "webhookId": "6c3197e1-76aa-59af-91a7-4343cac29b46"
+    },
+    {
+      "id": "77f60c6d-1a14-5020-9c8b-4a50ed411ddd",
+      "name": "One row per post",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3260,
+        -40
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "approved",
+              "value": "={{ $json.data.approved }}",
+              "type": "boolean"
+            },
+            {
+              "id": "b2",
+              "name": "drafts",
+              "value": "={{ $('Write post with image').item.json.drafts }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7cf6f126-41d6-5f08-b8f4-a607ba4af736",
+      "name": "Split posts",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        3480,
+        -40
+      ],
+      "parameters": {
+        "fieldToSplitOut": "drafts",
+        "include": "selectedOtherFields",
+        "fieldsToInclude": "approved",
+        "options": {}
+      }
+    },
+    {
+      "id": "f5678f5e-8b85-58a7-828f-db8b49dda88f",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3700,
+        -40
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c3",
+              "leftValue": "={{ $json.approved }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "11f83bb3-d130-5ffa-ac00-12f8ea9808a3",
+      "name": "Queue post",
+      "type": "n8n-nodes-postory.postory",
+      "typeVersion": 1,
+      "position": [
+        3980,
+        -140
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "schedule",
+        "postId": "={{ $json.drafts.id }}",
+        "when": "next_slot"
+      }
+    },
+    {
+      "id": "08089f62-3473-57fc-8f9a-75423ff3070b",
+      "name": "Archive post",
+      "type": "n8n-nodes-postory.postory",
+      "typeVersion": 1,
+      "position": [
+        3980,
+        60
+      ],
+      "parameters": {
+        "resource": "post",
+        "operation": "archive",
+        "postId": "={{ $json.drafts.id }}"
+      }
+    },
+    {
+      "id": "3c6f2634-db85-58b8-a6ae-e64a2cdc0cb1",
+      "name": "Mark idea used",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4200,
+        -40
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ Number($('Pick an idea').item.json.output.row_number) }}",
+            "status": "={{ $('Split posts').item.json.approved ? 'queued' : 'declined' }}",
+            "post": "={{ $('Split posts').item.json.drafts.url }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "post",
+              "displayName": "post",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Every weekday morning": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read ideas": {
+      "main": [
+        [
+          {
+            "node": "Keep unused ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep unused ideas": {
+      "main": [
+        [
+          {
+            "node": "Gather ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gather ideas": {
+      "main": [
+        [
+          {
+            "node": "Ideas left?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ideas left?": {
+      "main": [
+        [
+          {
+            "node": "Get performance",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tell me the list is empty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get performance": {
+      "main": [
+        [
+          {
+            "node": "Pick an idea",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Pick an idea",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choice format": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Pick an idea",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick an idea": {
+      "main": [
+        [
+          {
+            "node": "Write post with image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write post with image": {
+      "main": [
+        [
+          {
+            "node": "Post written?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post written?": {
+      "main": [
+        [
+          {
+            "node": "Ask me in Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tell me it failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask me in Telegram": {
+      "main": [
+        [
+          {
+            "node": "One row per post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One row per post": {
+      "main": [
+        [
+          {
+            "node": "Split posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split posts": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Queue post",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Archive post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue post": {
+      "main": [
+        [
+          {
+            "node": "Mark idea used",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archive post": {
+      "main": [
+        [
+          {
+            "node": "Mark idea used",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "pinData": {}
+}
