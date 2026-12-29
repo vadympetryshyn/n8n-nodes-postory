@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29 — Templates: an idea is never picked twice, and setup names the node
+
+- **Pick ideas from Google Sheets** marks the idea **waiting for approval** before it asks in Telegram, so the next
+  morning's run cannot pick the same idea while you have not answered. Clear its status to offer it again.
+- Every template's setup note now names the community node `n8n-nodes-postory` and links how to install it.
+
 ## 2026-12-29 — Kind of Work on Generate Video, Change Video and Generate Image
 
 - Options → **Kind of Work** (an ad, a copy of a clip, a realistic photo…): kept on what is made, and with no Model set
