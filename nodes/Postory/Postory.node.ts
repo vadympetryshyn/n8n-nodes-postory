@@ -449,6 +449,7 @@ async function run(
 			};
 			if (options.changer) body.changer = options.changer;
 			if (options.resolution) body.resolution = options.resolution;
+			if (options.work) body.work = options.work;
 			const photos = String(options.reference_images ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 			if (photos.length) body.reference_images = photos;
 			if (String(options.folder ?? '').trim()) body.folder = String(options.folder).trim();

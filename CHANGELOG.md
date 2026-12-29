@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29 — Kind of Work on Generate Video, Change Video and Generate Image
+
+- Options → **Kind of Work** (an ad, a copy of a clip, a realistic photo…): kept on what is made, and with no Model set
+  Postory makes it with the model it recommends for that kind of work, when that model can; the price shows it first.
+
 ## 2026-12-29 — Change Video: Gemini Omni Edit and its resolution
 
 - **Change Video** → Options → Model: **Gemini Omni Edit** rebuilds the place, the look or the captions from your words,
