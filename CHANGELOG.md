@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29 — Two templates name every key permission they need
+
+- **Pick ideas from Google Sheets** and **AI agent plans a week of posts** read your post stats, so their setup notes
+  now ask for **Read your channel data** beside **Publish & schedule**. Without it the Sheets workflow picked ideas
+  without looking at past results. Tick it under Settings → API keys.
+
 ## 2026-12-26 — Generate Post shows each model's price
 
 - Post → **Generate Post**: the Model list says what each model costs, a request and each post it writes. The model you
