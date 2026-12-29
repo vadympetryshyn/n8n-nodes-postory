@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29 — Change Video: Gemini Omni Edit and its resolution
+
+- **Change Video** → Options → Model: **Gemini Omni Edit** rebuilds the place, the look or the captions from your words,
+  the motion and sound kept (no real person's face). **Resolution** picks what it makes: 360p (cheapest), 720p or
+  1080p; FLUX and Kling make their own.
+
 ## 2026-12-29 — Two templates name every key permission they need
 
 - **Pick ideas from Google Sheets** and **AI agent plans a week of posts** read your post stats, so their setup notes
