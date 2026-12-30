@@ -513,6 +513,17 @@ async function run(
 				connection_id: connectionId,
 			});
 		}
+		if (operation === 'getPosts') {
+			const since = this.getNodeParameter('since', i, '') as string;
+			const until = this.getNodeParameter('until', i, '') as string;
+			const all = this.getNodeParameter('returnAll', i) as boolean;
+			const limit = all ? undefined : (this.getNodeParameter('limit', i) as number);
+			return postoryApiRequestAllItems.call(this, '/archive/posts', {
+				...(since || until ? { since, until } : { days }),
+				connection_id: connectionId,
+				sort: this.getNodeParameter('sort', i, 'recent') as string,
+			}, limit);
+		}
 	}
 
 	// --------------------------------------------------------------- reply

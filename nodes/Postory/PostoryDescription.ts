@@ -125,6 +125,7 @@ export const operationProperties: INodeProperties[] = [
 		displayOptions: { show: { resource: ['analytics'] } },
 		options: [
 			{ name: 'Get Performance', value: 'getPerformance', description: 'Get totals for a period across accounts', action: 'Get performance' },
+			{ name: 'Get Posts', value: 'getPosts', description: 'Get the posts of a period with their counts, ranked by what you choose', action: 'Get posts' },
 			{ name: 'Get Post Stats', value: 'getPostStats', description: 'Get one post’s latest counts and its counts per day', action: 'Get post stats' },
 		],
 		default: 'getPostStats',
@@ -961,7 +962,7 @@ const analyticsFields: INodeProperties[] = [
 		typeOptions: { minValue: 1, maxValue: 180 },
 		default: 30,
 		description: 'How many days back from today; 1 is today so far',
-		displayOptions: show('analytics', ['getPostStats', 'getPerformance']),
+		displayOptions: show('analytics', ['getPostStats', 'getPerformance', 'getPosts']),
 	},
 	{
 		displayName: 'Since',
@@ -970,7 +971,7 @@ const analyticsFields: INodeProperties[] = [
 		default: '',
 		placeholder: 'e.g. 2026-12-01',
 		description: 'First day of the period (YYYY-MM-DD), in place of Days. For yesterday, set Since and Until to {{ $today.minus({ days: 1 }).toFormat("yyyy-MM-dd") }}.',
-		displayOptions: show('analytics', ['getPerformance']),
+		displayOptions: show('analytics', ['getPerformance', 'getPosts']),
 	},
 	{
 		displayName: 'Until',
@@ -979,9 +980,26 @@ const analyticsFields: INodeProperties[] = [
 		default: '',
 		placeholder: 'e.g. 2026-12-31',
 		description: 'Last day of the period (YYYY-MM-DD), with Since. Empty: up to now.',
-		displayOptions: show('analytics', ['getPerformance']),
+		displayOptions: show('analytics', ['getPerformance', 'getPosts']),
 	},
-	accountField('analytics', ['getPostStats', 'getPerformance'], 'Which account; empty: your default account, or every account if none is set. For a post sent to several accounts, pick one.'),
+	accountField('analytics', ['getPostStats', 'getPerformance', 'getPosts'], 'Which account; empty: your default account, or every account if none is set. For a post sent to several accounts, pick one.'),
+	{
+		displayName: 'Sort By',
+		name: 'sort',
+		type: 'options',
+		options: [
+			{ name: 'Better Than Usual', value: 'vs_usual', description: 'Views (engagement where a network has no views) over the account’s usual post' },
+			{ name: 'Engagement', value: 'engagement' },
+			{ name: 'Likes', value: 'likes' },
+			{ name: 'Newest First', value: 'recent' },
+			{ name: 'Replies', value: 'replies' },
+			{ name: 'Shares', value: 'shares', description: 'Reposts and quotes' },
+			{ name: 'Views', value: 'views' },
+		],
+		default: 'recent',
+		displayOptions: show('analytics', ['getPosts']),
+	},
+	...returnAll('analytics', ['getPosts']),
 ];
 
 // ------------------------------------------------------------------ element

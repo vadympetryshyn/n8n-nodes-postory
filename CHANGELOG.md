@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-30 — Analytics → Get Posts
+
+- **Analytics → Get Posts** returns the posts of a period (Days, or Since and Until) with their counts, from one
+  account or every account, sorted by **Better Than Usual** (views, or engagement where a network has no views, over
+  the account's usual post), views, likes, replies, shares, engagement or newest first.
+
 ## 2026-12-29 — Templates: an idea is never picked twice, and setup names the node
 
 - **Pick ideas from Google Sheets** marks the idea **waiting for approval** before it asks in Telegram, so the next
