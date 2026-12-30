@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-30 — README: where the node installs today
+
+- The node installs on self-hosted n8n. n8n has approved it and has not published it to n8n Cloud yet; until then use
+  n8n's MCP Client node there.
+
 ## 2026-12-30 — Analytics → Get Posts
 
 - **Analytics → Get Posts** returns the posts of a period (Days, or Since and Until) with their counts, from one

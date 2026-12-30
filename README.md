@@ -12,8 +12,11 @@ workflow when a post is published or fails, or when someone replies.
 
 ## Installation
 
-In n8n open **Settings → Community nodes → Install** and enter `n8n-nodes-postory`. Self-hosted n8n can also follow the
-[community nodes installation guide](https://docs.n8n.io/integrations/community-nodes/installation/).
+In a self-hosted n8n open **Settings → Community nodes → Install** and enter `n8n-nodes-postory`
+([community nodes installation guide](https://docs.n8n.io/integrations/community-nodes/installation/)).
+
+n8n has approved the node as verified and has not published it to n8n Cloud yet. Until it does, a workflow on n8n
+Cloud reaches Postory with n8n's **MCP Client** node: see [postory.io/integrations/n8n](https://postory.io/integrations/n8n).
 
 ## Credentials
 
@@ -64,7 +67,7 @@ the accounts. Post events carry the post's text (`data.post_text`), its link in 
 failed post, the reason in words (`data.failure_message`). When the workflow is activated the trigger registers a Postory webhook and removes it when the workflow
 is deactivated. Each event is checked against its signature before the workflow runs.
 
-Postory delivers webhooks only to a public `https` address: a local n8n needs a tunnel (or use n8n Cloud). Each active
+Postory delivers webhooks only to a public `https` address: a local n8n needs a tunnel. Each active
 Postory Trigger uses one of your 10 webhooks.
 
 ## Examples
