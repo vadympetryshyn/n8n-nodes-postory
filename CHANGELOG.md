@@ -1,5 +1,12 @@
 # Changelog
 
+## 2027-01-01 — Sets on Post → Update, and a set's text is added, never lost
+
+- **Post → Update** takes a **Set** too: a saved set is added to a draft you already have, after the fields you change.
+- On **Create** and **Update** a set's text goes only to the set's own accounts and is added at the end of the post's
+  text, never in its place and never twice. Until now a text you sent replaced the set's.
+- A set may hold files or comments and no text of its own: then only those are added and the post's text stays as it is.
+
 ## 2027-01-01 — On n8n Cloud
 
 - Postory is a verified node on n8n Cloud: search **Postory** in the node panel and press **Install node**. The README

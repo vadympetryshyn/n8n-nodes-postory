@@ -202,10 +202,15 @@ async function run(
 			const fields = this.getNodeParameter('additionalFields', i, {}) as IDataObject;
 			const body = postBody.call(this, fields, i);
 			if (fields.text) body.parts = toParts(String(fields.text), Boolean(fields.splitThread));
-			if (!Object.keys(body).length) {
-				throw new NodeOperationError(this.getNode(), 'Add at least one field to change', { itemIndex: i });
+			const set = String(this.getNodeParameter('set', i, '') ?? '').trim();
+			if (!Object.keys(body).length && !set) {
+				throw new NodeOperationError(this.getNode(), 'Add a set or at least one field to change', { itemIndex: i });
 			}
-			return postoryApiRequest.call(this, 'PATCH', `/drafts/${postId()}`, body);
+			// Postory takes a set alone: the fields go first, and the set is added to what they made.
+			const changed = Object.keys(body).length
+				? await postoryApiRequest.call(this, 'PATCH', `/drafts/${postId()}`, body)
+				: undefined;
+			return set ? postoryApiRequest.call(this, 'PATCH', `/drafts/${postId()}`, { set }) : (changed as IDataObject);
 		}
 		if (operation === 'schedule') {
 			const when = this.getNodeParameter('when', i) as string;

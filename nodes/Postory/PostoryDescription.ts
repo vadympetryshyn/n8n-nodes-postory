@@ -238,8 +238,8 @@ const postFields: INodeProperties[] = [
 		type: 'options',
 		typeOptions: { loadOptionsMethod: 'getSets' },
 		default: '',
-		displayOptions: show('post', ['create']),
-		description: 'Start from a saved set: its accounts, their settings, text, first comment and labels; what you fill in here wins. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+		displayOptions: show('post', ['create', 'update']),
+		description: 'Apply a saved set: its accounts, their settings, and whichever of a text, comments, files and labels it holds. Its text goes to its own accounts, added at the end of the post’s; anything else the post already has stays. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
 	},
 	{
 		displayName: 'Mode',
@@ -261,7 +261,7 @@ const postFields: INodeProperties[] = [
 		typeOptions: { rows: 6 },
 		default: '',
 		displayOptions: show('post', ['create']),
-		description: 'The post; empty: the set’s text. With Thread on, a line with only --- starts the next post of the thread.',
+		description: 'The post; with a set, the set’s text is added at its end. With Thread on, a line with only --- starts the next post of the thread.',
 	},
 	{
 		displayName: 'Scheduled At',
@@ -496,7 +496,7 @@ const mediaFields: INodeProperties[] = [
 				displayName: 'Part',
 				name: 'part',
 				values: [
-					{ displayName: 'Audio ID', name: 'audio_id', type: 'string', default: '', description: 'A media library asset ID or a draft media ID of an audio file' },
+					{ displayName: 'Audio ID', name: 'audio_id', type: 'string', default: '', description: 'A media library asset ID or a draft media ID of an audio file, or of a video to take its sound' },
 					{ displayName: 'Start (Seconds)', name: 'start', type: 'number', typeOptions: { minValue: 0, numberPrecision: 2 }, default: 0, description: '0: the audio’s start' },
 					{ displayName: 'End (Seconds)', name: 'end', type: 'number', typeOptions: { minValue: 0, numberPrecision: 2 }, default: 0, description: '0: the audio’s end' },
 				],
