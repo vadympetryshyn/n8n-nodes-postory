@@ -12,11 +12,12 @@ workflow when a post is published or fails, or when someone replies.
 
 ## Installation
 
-In a self-hosted n8n open **Settings → Community nodes → Install** and enter `n8n-nodes-postory`
-([community nodes installation guide](https://docs.n8n.io/integrations/community-nodes/installation/)).
+Postory is a verified node. On n8n Cloud or self-hosted, open the node panel, search **Postory** and press
+**Install node**; the n8n owner does this once.
 
-n8n has approved the node as verified and has not published it to n8n Cloud yet. Until it does, a workflow on n8n
-Cloud reaches Postory with n8n's **MCP Client** node: see [postory.io/integrations/n8n](https://postory.io/integrations/n8n).
+A self-hosted n8n can also take the newest version: **Settings → Community nodes → Install**, then
+`n8n-nodes-postory` ([community nodes installation guide](https://docs.n8n.io/integrations/community-nodes/installation/)).
+n8n reviews each update before the node panel offers it, so the newest operations below reach n8n Cloud a little after npm.
 
 ## Credentials
 

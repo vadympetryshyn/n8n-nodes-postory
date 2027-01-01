@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-01 — On n8n Cloud
+
+- Postory is a verified node on n8n Cloud: search **Postory** in the node panel and press **Install node**. The README
+  says how each n8n installs it.
+
 ## 2026-12-30 — README: where the node installs today
 
 - The node installs on self-hosted n8n. n8n has approved it and has not published it to n8n Cloud yet; until then use
