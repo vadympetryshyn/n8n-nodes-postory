@@ -59,7 +59,7 @@ export class PostoryTrigger implements INodeType {
 					{ name: 'Post Failed', value: 'post.failed', description: 'A delivery could not be published' },
 					{ name: 'Post Published', value: 'post.published', description: 'A post went live on a network' },
 					{ name: 'Post Scheduled', value: 'post.scheduled', description: 'A post was scheduled or queued' },
-					{ name: 'Reply Received', value: 'reply.received', description: 'Someone replied under your post' },
+					{ name: 'Reply Received', value: 'reply.received', description: 'A new comment under your post, sent only when the account is refreshed: Postory does not check on its own' },
 				],
 			},
 			{

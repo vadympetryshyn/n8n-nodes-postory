@@ -68,6 +68,12 @@ the accounts. Post events carry the post's text (`data.post_text`), its link in 
 failed post, the reason in words (`data.failure_message`). When the workflow is activated the trigger registers a Postory webhook and removes it when the workflow
 is deactivated. Each event is checked against its signature before the workflow runs.
 
+**Reply Received needs a read.** Postory does not check for new comments on its own: the event is sent when the account
+is refreshed, for comments posted in the 48 hours before. To hear of them, add a second workflow: **Schedule
+Trigger** → Postory *Account → Get Many* → *Reply → Get Many* with that account in **Filters → Account**. A read of
+data over an hour old refreshes the account for 1 credit; the key needs **Refresh channel data**. YouTube comments
+send no event.
+
 Postory delivers webhooks only to a public `https` address: a local n8n needs a tunnel. Each active
 Postory Trigger uses one of your webhooks: how many you have depends on your plan (1 to 10).
 

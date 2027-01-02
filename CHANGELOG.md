@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-02 — Postory Trigger: when Reply Received arrives
+
+- The **Reply Received** option and the README say that Postory does not check for new comments on its own: the event is
+  sent only when the account is refreshed, and the README shows how to read accounts on a schedule.
+
 ## 2027-01-02 — README: how many Postory Triggers can run
 
 - The number of webhooks, one per active **Postory Trigger**, depends on the Postory plan (1 to 10); the README said 10.
