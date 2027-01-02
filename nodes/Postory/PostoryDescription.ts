@@ -61,7 +61,7 @@ export const operationProperties: INodeProperties[] = [
 		displayOptions: { show: { resource: ['media'] } },
 		options: [
 			{ name: 'Attach From URL', value: 'attachFromUrl', description: 'Attach an image, video or audio file from a public URL to a post', action: 'Attach media from a URL' },
-			{ name: 'Edit Audio', value: 'editAudio', description: 'Trim, cut, join or loop audio files: a new MP3 in the media library, free. With Keep, only its music or only its voice, for credits', action: 'Edit audio' },
+			{ name: 'Edit Audio', value: 'editAudio', description: 'Trim, cut, join or loop audio files: a new MP3 in the media library, free. With Keep, only its music or only its voice, for credits.', action: 'Edit audio' },
 			{ name: 'Put on Background', value: 'putOnBackground', description: 'Put a screenshot or picture on a background with margins, round corners and a shadow: a new image in the media library, free', action: 'Put an image on a background' },
 			{ name: 'Read Video', value: 'readVideo', description: 'Read what a library video says and shows, to write its caption: the transcript, the text on screen and a summary. Costs credits once per file, by its length.', action: 'Read a video' },
 			{ name: 'Save to Library From URL', value: 'saveFromUrl', description: 'Save an image, video or audio file from a public URL to the media library, on no post', action: 'Save media from a URL to the library' },
