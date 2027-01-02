@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-01 — Media → Edit Audio: the music without the voice
+
+- **Media → Edit Audio** has a **Keep** option: **Music** takes the voice out of a sound (a video's too), **Voice** leaves
+  the voice alone. It costs credits by the sound's seconds, once an edit, and nothing when none is found.
+
 ## 2027-01-01 — Sets on Post → Update, and a set's text is added, never lost
 
 - **Post → Update** takes a **Set** too: a saved set is added to a draft you already have, after the fields you change.

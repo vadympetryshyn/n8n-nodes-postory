@@ -273,7 +273,14 @@ async function run(
 			if (Number(options.fade_in) > 0) body.fade_in = Number(options.fade_in);
 			if (Number(options.fade_out) > 0) body.fade_out = Number(options.fade_out);
 			if (String(options.folder ?? '').trim()) body.folder = String(options.folder).trim();
-			return postoryApiRequest.call(this, 'POST', '/audio/edit', body);
+			if (options.keep) body.keep = options.keep;
+			// With Keep it is made on a queue and paid for once: the same request again takes it up.
+			let answer = await postoryApiRequest.call(this, 'POST', '/audio/edit', body);
+			for (let tries = 0; answer.status === 'pending' && tries < 12; tries++) {
+				await sleep(3000);
+				answer = await postoryApiRequest.call(this, 'POST', '/audio/edit', body);
+			}
+			return answer;
 		}
 		if (operation === 'readVideo') {
 			const path = `/media-library/${encodeURIComponent(required.call(this, 'videoId', i))}/read`;

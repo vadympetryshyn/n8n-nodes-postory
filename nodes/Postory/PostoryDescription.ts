@@ -61,7 +61,7 @@ export const operationProperties: INodeProperties[] = [
 		displayOptions: { show: { resource: ['media'] } },
 		options: [
 			{ name: 'Attach From URL', value: 'attachFromUrl', description: 'Attach an image, video or audio file from a public URL to a post', action: 'Attach media from a URL' },
-			{ name: 'Edit Audio', value: 'editAudio', description: 'Trim, cut, join or loop audio files: a new MP3 in the media library, free', action: 'Edit audio' },
+			{ name: 'Edit Audio', value: 'editAudio', description: 'Trim, cut, join or loop audio files: a new MP3 in the media library, free. With Keep, only its music or only its voice, for credits', action: 'Edit audio' },
 			{ name: 'Put on Background', value: 'putOnBackground', description: 'Put a screenshot or picture on a background with margins, round corners and a shadow: a new image in the media library, free', action: 'Put an image on a background' },
 			{ name: 'Read Video', value: 'readVideo', description: 'Read what a library video says and shows, to write its caption: the transcript, the text on screen and a summary. Costs credits once per file, by its length.', action: 'Read a video' },
 			{ name: 'Save to Library From URL', value: 'saveFromUrl', description: 'Save an image, video or audio file from a public URL to the media library, on no post', action: 'Save media from a URL to the library' },
@@ -514,6 +514,18 @@ const mediaFields: INodeProperties[] = [
 			{ displayName: 'Fade In (Seconds)', name: 'fade_in', type: 'number', typeOptions: { minValue: 0, maxValue: 60, numberPrecision: 2 }, default: 0 },
 			{ displayName: 'Fade Out (Seconds)', name: 'fade_out', type: 'number', typeOptions: { minValue: 0, maxValue: 60, numberPrecision: 2 }, default: 0 },
 			{ displayName: 'Folder Name or ID', name: 'folder', type: 'options', typeOptions: { loadOptionsMethod: 'getFolders' }, default: '', description: 'A media library folder for the new audio; empty: the first audio’s own folder. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.' },
+			{
+				displayName: 'Keep',
+				name: 'keep',
+				type: 'options',
+				default: '',
+				description: 'Only the music (everything that is not a voice) or only the voice, of at most 5 minutes of sound. Costs credits by its seconds (26 seconds: 3), once an edit; free when none is found.',
+				options: [
+					{ name: 'Everything', value: '', description: 'The whole sound, free' },
+					{ name: 'Music', value: 'music', description: 'The voice taken out; a song loses its singing' },
+					{ name: 'Voice', value: 'voice', description: 'The voice alone' },
+				],
+			},
 			{ displayName: 'Length (Seconds)', name: 'length', type: 'number', typeOptions: { minValue: 0, maxValue: 600, numberPrecision: 2 }, default: 0, description: 'How long the new audio is: shorter parts repeat to it, longer ones are cut. 0: the parts’ own length.' },
 		],
 	},
