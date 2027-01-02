@@ -450,6 +450,20 @@ async function run(
 				if (Number(editOptions.editAudioFadeOut) > 0) audio.fade_out = Number(editOptions.editAudioFadeOut);
 				body.audio = audio;
 			}
+			const names = String(editOptions.editCaptionsNames ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+			const text = String(editOptions.editCaptionsText ?? '').trim();
+			if (editOptions.editCaptions !== 'none' && (editOptions.editCaptions || text || names.length)) {
+				const captions: IDataObject = { style: editOptions.editCaptions || 'outline' };
+				if (editOptions.editCaptionsPosition) captions.position = editOptions.editCaptionsPosition;
+				if (text) captions.text = text;
+				if (names.length) captions.names = names;
+				body.captions = captions;
+			}
+			if (editOptions.editShape) {
+				body.aspect_ratio = editOptions.editShape;
+				if (editOptions.editCrop) body.crop = true;
+			}
+			if (Number(editOptions.editSpeed) > 0 && Number(editOptions.editSpeed) !== 1) body.speed = Number(editOptions.editSpeed);
 			const first = await postoryApiRequest.call(this, 'POST', '/videos/edit', body, undefined, key);
 			return maybeWait.call(this, i, '/videos', first);
 		}

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2027-01-02 — README: how many Postory Triggers can run
+
+- The number of webhooks, one per active **Postory Trigger**, depends on the Postory plan (1 to 10); the README said 10.
+
+## 2027-01-02 — AI → Edit Video: captions, shape and speed
+
+- **AI → Edit Video** writes **Captions** of what is said in a video over it, in three looks, with your own script or a
+  translation as the text. It also changes a finished video's **Shape** (9:16, 1:1, 16:9) and **Speed** (0.5 to 2). Free;
+  one whole video is enough.
+
 ## 2027-01-01 — Media → Edit Audio: the music without the voice
 
 - **Media → Edit Audio** has a **Keep** option: **Music** takes the voice out of a sound (a video's too), **Voice** leaves

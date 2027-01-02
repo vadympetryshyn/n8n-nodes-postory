@@ -69,7 +69,7 @@ failed post, the reason in words (`data.failure_message`). When the workflow is 
 is deactivated. Each event is checked against its signature before the workflow runs.
 
 Postory delivers webhooks only to a public `https` address: a local n8n needs a tunnel. Each active
-Postory Trigger uses one of your 10 webhooks.
+Postory Trigger uses one of your webhooks: how many you have depends on your plan (1 to 10).
 
 ## Examples
 
